@@ -1237,8 +1237,12 @@ Rules:
 - Use null for anything not printed or not readable. Never guess and never work a number out.
 - name and brand only if they are visible.
 - readable is false when this isn't a Nutrition Facts label or you can't read the calories.`;
-/* free models, newest first. The next one is tried when one is missing, busy or used up. */
-const MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
+/* Free models. 3.8 Flash goes first because it had the smallest calorie error of 8 AIs on 802 weighed meals (arXiv 2610.26538, October 2026).
+   The newer ones come next, and nobody has tested them on food yet. The next one is tried when one is missing, busy or used up. */
+const MODELS = ['gemini-3.8-flash', 'gemini-helium', 'gemini-4-hydrogen', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
+const AI_TEST = 'https://arxiv.org/abs/2610.26538';
+/* gemini-3.8-flash reads better as Gemini 3.8 Flash */
+const aiName = m => String(m || '').split('-').map(w => w[0] ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
 const AI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 class AIError extends Error { }
 async function askAI(ask, text, img, schema) {
@@ -2196,13 +2200,13 @@ V.label = () => {
 V.ai = () => top_('Photo or describe it') + (S.p.busy ? `<div class="panel center"><div class="spin"></div><p>Working out what's in it. This can take up to a minute.</p></div>` : `<form data-s="ai"><div class="panel stack">${S.p.code ? `<p>This gets saved under barcode ${esc(showCode(S.p.code))}.</p>` : ''}
   ${S.p.img ? `<img class="shot" alt="Your picture" src="${S.p.img.url}"><button type="button" class="more" data-a="noShot">Remove the picture</button>` : ''}
   <label class="btn alt" for="foodShot">${ICON.camera}${S.p.img ? 'Use a different picture' : 'Take or choose a picture'}</label><input class="sr" id="foodShot" type="file" accept="image/*" data-c="foodPhoto">
-  <label class="f" for="say">What did you eat?<small>Say how much of each thing. Brands help. A picture alone works too.</small><textarea id="say" data-i="say" placeholder="2 large eggs, 1 tbsp butter, 2 slices Texas toast">${esc(S.p.text || '')}</textarea></label>
+  <label class="f" for="say">What did you eat?<small>Say how much of each thing. Brands help. A picture alone can be off by 20% or more.</small><textarea id="say" data-i="say" placeholder="2 large eggs, 1 tbsp butter, 2 slices Texas toast">${esc(S.p.text || '')}</textarea></label>
   <p class="err" role="alert">${esc(S.p.err || '')}</p></div>
   ${S.keys.ai ? '<div class="sticky"><button class="btn">Estimate it</button></div>' : `<div class="panel stack"><h2>Turn on the free AI</h2><p>It needs a free key from Google. You set it up once, with no credit card.</p><button type="button" class="btn" data-a="toAISetup">Set it up</button></div>
   <div class="panel stack"><h2>Or use Claude for now</h2><p>1. Copy this request and paste it into a Claude chat. Add your picture there.</p><button type="button" class="btn alt" data-a="copyAsk">Copy the request</button><p>2. Copy Claude's whole answer and paste it here.</p><label class="sr" for="paste">Claude's answer</label><textarea id="paste" placeholder="Paste Claude's answer"></textarea><button type="button" class="btn alt" data-a="pasteAsk">Use this answer</button></div>`}</form>`);
 V.airesult = () => {
   const p = S.p, on = p.items, t = sumN(on.map(i => nutrientsFor(i.food, i.amt, i.unit) || {}));
-  return top_(p.web ? 'From the web' : 'AI estimate') + `<p class="box-note">${p.web ? 'Tap a food to change how much you had, or to remove it.' : `Tap anything that's off to change it. ${on.some(i => i.food.usdaName) ? 'Basic foods use USDA numbers. ' : ''}The amounts are guesses unless you measured.`}</p>
+  return top_(p.web ? 'From the web' : 'AI estimate') + `<p class="box-note">${p.web ? 'Tap a food to change how much you had, or to remove it.' : `Tap anything that's off to change it. ${on.some(i => i.food.usdaName) ? 'Basic foods use USDA numbers. ' : ''}The amounts are guesses unless you measured.${p.by ? ` Estimated by ${esc(aiName(p.by))}.` : ''}`}</p>
   <ul class="list">${on.map((i, x) => { const n = nutrientsFor(i.food, i.amt, i.unit) || {}; return `<li><button class="item" data-a="item" data-n="${x}"><span><span class="nm">${esc(i.food.name)}</span><span class="st">${i.food.brand && i.food.src === 'web' ? esc(i.food.brand) + ', ' : ''}${esc(i.said || amountText(i.food, i.amt, i.unit))}. ${i.food.src === 'web' ? (i.food.link ? 'From ' + esc(siteOf(i.food.link)) : 'No web page given') : i.food.usdaName ? 'USDA numbers' : i.conf === 'high' ? 'Good guess' : i.conf === 'low' ? 'Rough guess' : 'Fair guess'}.${i.food.note ? ' ' + esc(i.food.note) : ''}</span>${i.warn ? `<span class="err">${esc(i.warn)}</span>` : ''}</span><span class="rt"><b>${fmt(n.kcal || 0, '')}</b><span class="st">${has(n.protein) ? fmt(n.protein, 'g') + ' g protein' : 'protein ?'}</span></span></button></li>`; }).join('') || '<li><p style="padding:18px 20px">Nothing left. Go back and try again.</p></li>'}</ul>
   ${lostHTML(p.lost)}
   ${p.ask ? `<div class="panel"><p><b>To get closer:</b> ${esc(p.ask)}</p></div>` : ''}
@@ -2313,7 +2317,7 @@ V.goals = () => {
 const lookNow = () => ({ mode: 'auto', color: 'lake', ...(S.look || {}) });
 V.settings = () => top_('Settings') + `<form class="panel stack" data-s="noop"><h2>Look</h2><div class="seg" role="radiogroup" aria-label="Light or dark">${[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => `<label><input type="radio" name="mode" value="${v}" data-c="mode"${v === lookNow().mode ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div><div class="dots" role="radiogroup" aria-label="Color">${Object.entries(LOOKS).map(([k, [name, h, q]]) => `<label><input type="radio" name="color" value="${k}" data-c="color" aria-label="${name}"${k === lookNow().color ? ' checked' : ''}><span style="--w:${h};--q:${q}"></span></label>`).join('')}</div></form>
 <div class="panel stack"><h2>Test this phone</h2><p>Checks the camera, the scanner, the food databases and saving.</p><button class="btn" data-a="toTest">Test my phone</button></div>
-<form class="panel stack" data-s="aikey" id="aiBox"><h2>Free AI</h2><p>Estimates meals and reads labels from pictures.</p><p>1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with a Google account.<br>2. Tap <b>Create API key</b> and copy it.<br>3. Paste it here.</p><label class="f" for="k_ai">Your key<input id="k_ai" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.keys.ai || '')}"></label><p id="kMsg" aria-live="polite"></p><button class="btn">Save and test the key</button><p class="foot">The key stays on this phone. On the free plan, Google can use the pictures and text you send to improve its products, so keep faces and private papers out of them.</p></form>
+<form class="panel stack" data-s="aikey" id="aiBox"><h2>Free AI</h2><p>Estimates meals and reads labels from pictures. It starts with Gemini 3.8 Flash, which came closest of 8 AIs in ${linkTo(AI_TEST, 'a 2026 test on 802 weighed meals')}.</p><p>1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with a Google account.<br>2. Tap <b>Create API key</b> and copy it.<br>3. Paste it here.</p><label class="f" for="k_ai">Your key<input id="k_ai" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.keys.ai || '')}"></label><p id="kMsg" aria-live="polite"></p><button class="btn">Save and test the key</button><p class="foot">The key stays on this phone. On the free plan, Google can use the pictures and text you send to improve its products, so keep faces and private papers out of them.</p></form>
 <div class="panel stack"><h2>Backup</h2><p>Your food log and lifts live only on this phone. ${S.backed ? backedText() : 'Save a copy every week or so.'} Use it to move to another phone or iPad. On an iPhone, pick <b>Save to Files</b>.</p><button class="btn" data-a="backup">Save a backup</button><label class="btn alt" for="restore">Load a backup</label><input class="sr" id="restore" type="file" accept=".json,.txt,application/json,text/plain" data-c="restore"><p class="quiet">Loading adds everything in the backup to this phone and brings back its goals.</p><p id="bMsg" aria-live="polite"></p></div>
 <form class="panel stack" data-s="usdakey"><h2>USDA key, optional</h2><p>The app looks up ${S.keys.usda ? 'brands with your own key' : 'brands with USDA\'s shared demo key, which allows about 50 lookups a day'}. If it runs out, <a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener">get your own free key</a>.</p><label class="f" for="k_usda">Your key<input id="k_usda" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.keys.usda || '')}"></label><button class="btn alt">Save</button></form>
 <div class="panel stack"><h2>Start over</h2>${S.p.sure ? '<p>This deletes your food log, lifts, saved foods, weigh-ins, goals and keys from this phone. You can\'t undo it.</p><button class="btn" data-a="keepAll">Keep everything</button><button class="btn red" data-a="eraseNow">Yes, erase it all</button>' : '<button class="btn red" data-a="erase">Erase everything</button>'}</div>
@@ -2321,7 +2325,7 @@ V.settings = () => top_('Settings') + `<form class="panel stack" data-s="noop"><
 V.test = () => top_('Test my phone') + `<div class="panel stack"><ul class="checks">${(S.p.checks || []).map(c => `<li>${MARK[c[0]]}<span><b>${esc(c[1])}</b><br><span class="quiet">${esc(c[2])}</span></span></li>`).join('')}</ul>${S.p.done ? `<p><b>${S.p.checks.some(c => c[0] === 'bad') ? 'Something needs fixing. Take a screenshot and send it to Claude.' : 'All good. Your phone can run everything.'}</b></p>` : ''}<button class="btn" data-a="runTest"${S.p.running ? ' disabled' : ''}>${S.p.running ? 'Testing' : S.p.done ? 'Test again' : 'Start the test'}</button><p class="quiet">Tap Allow when it asks for the camera.</p></div>`;
 
 /* ================= 10. Moving around ================= */
-const VERSION = '2.2';
+const VERSION = '2.3';
 const BAR_VIEWS = ['today', 'weigh', 'goals', 'add', 'lifts', 'progress'];
 /* If midnight passes while the app is open, "today" moves on too */
 let lastToday = dayKey();
@@ -2705,7 +2709,7 @@ const F = {
     try { r = readMeal(await askAI(MEAL_ASK, p.text, p.img && p.img.data, MEAL_SCHEMA)); if (!r.items.length) err = 'The AI couldn\'t find any food in that. Try another picture or describe it.'; }
     catch (e) { if (!(e instanceof AIError)) console.error(e); err = e instanceof AIError ? e.message : 'Something went wrong. Try again.'; }
     p.busy = false; p.err = err; if (S.p !== p) return; if (err) return draw();
-    go('airesult', { ...r, meal: mealNow(), day: S.day, code: p.code }, { replace: true });
+    go('airesult', { ...r, by: S.keys.model, meal: mealNow(), day: S.day, code: p.code }, { replace: true });
   },
   async weigh() {
     const lb = readNum($('#w_lb').value), day = $('#w_day').value, wt = $('#w_waist').value.trim(), waist = wt ? readNum(wt) : null, err = $('#wErr');
@@ -2728,7 +2732,7 @@ const F = {
   },
   async aikey() {
     const k = $('#k_ai').value.trim(), m = $('#kMsg'); S.keys.ai = k || undefined; delete S.keys.model; delete S.keys.from; if (!await kv.set('keys', S.keys)) return notSaved('The key isn\'t saved.'); m.className = ''; if (!k) { m.textContent = 'Key removed.'; return; }
-    m.textContent = 'Testing the key'; try { await askAI('Answer with {"ok": true}', '', null, { type: 'OBJECT', required: ['ok'], properties: { ok: { type: 'BOOLEAN' } } }); m.className = 'ok'; m.textContent = 'It works. The AI is on.'; } catch (e) { m.className = 'err'; m.textContent = e.message; }
+    m.textContent = 'Testing the key'; try { await askAI('Answer with {"ok": true}', '', null, { type: 'OBJECT', required: ['ok'], properties: { ok: { type: 'BOOLEAN' } } }); m.className = 'ok'; m.textContent = `It works. You're using ${aiName(S.keys.model)}.`; } catch (e) { m.className = 'err'; m.textContent = e.message; }
   },
   async usdakey() { S.keys.usda = $('#k_usda').value.trim() || undefined; await kv.set('keys', S.keys); toast(S.keys.usda ? 'USDA key saved.' : 'Using the shared demo key.'); }
 };
