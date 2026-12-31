@@ -376,6 +376,13 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 .cam.hit .aim svg path{stroke:#7FE3F0}
 .cam.hit .beam{animation:none;top:50%}
 .shot{display:block;max-width:100%;max-height:260px;border-radius:20px;margin:0 auto}
+.shot.tall{max-height:none;margin-top:4px}
+/* two readings that differ: one tap on the right number */
+.clash{padding:14px 14px 14px 16px;border-radius:20px;background:var(--redt)}
+.clash p{margin:0 0 10px}
+.clash .btn.alt{background:var(--card);color:var(--ink)}
+.clash .btn small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
+#waitMore .btn{margin-top:14px}
 
 /* ---------- chart ---------- */
 .chart{display:block;max-width:100%;overflow:visible;touch-action:pan-y}
@@ -403,7 +410,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));width:max-content;max-width:min(520px,calc(100% - 32px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:9;padding:14px 20px;border-radius:22px;background:var(--pop);color:#fff;font-weight:600;font-size:16px;line-height:1.35;box-shadow:0 20px 44px -16px rgba(0,0,0,.5);animation:rise .5s var(--spring)}
 #toast button{flex:none;min-height:44px;margin:-10px -10px -10px 0;padding:0 12px;color:#8FE3EF;font-weight:700}
 @keyframes rise{0%{opacity:0;transform:translate(-50%,26px) scale(.96)}}
-.spin{width:44px;height:44px;border-radius:50%;margin:10px auto 16px;background:conic-gradient(from 90deg,transparent 12%,var(--c));-webkit-mask:radial-gradient(circle 16px,transparent 98%,#000);mask:radial-gradient(circle 16px,transparent 98%,#000);animation:sp .8s linear infinite}
+.spin{display:block;width:44px;height:44px;border-radius:50%;margin:10px auto 16px;background:conic-gradient(from 90deg,transparent 12%,var(--c));-webkit-mask:radial-gradient(circle 16px,transparent 98%,#000);mask:radial-gradient(circle 16px,transparent 98%,#000);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(1turn)}}
 .center{text-align:center}
 .center p{text-wrap:balance}
@@ -1062,7 +1069,7 @@ const OLD_CHAIN = /\((McDonalds|Burger King)\)$/;
 
 /* ----- the internet ----- */
 async function getJSON(url, o = {}, ms = 12000) {
-  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms); if (o.signal) { if (o.signal.aborted) c.abort(); o.signal.addEventListener('abort', () => c.abort(), { once: true }); }
   try {
     const r = await fetch(url, { ...o, signal: c.signal }); let j = null;
     try { j = await r.json(); } catch (e) { }
@@ -1213,7 +1220,7 @@ async function lookup(code) {
 /* ================= 8. The AI (Google's free Gemini, with your own key) ================= */
 const N_AI = { kcal: 'calories', fat: 'fat_g', sat: 'saturated_fat_g', trans: 'trans_fat_g', chol: 'cholesterol_mg', sodium: 'sodium_mg', carbs: 'carbs_g', fiber: 'fiber_g', sugar: 'sugars_g', added: 'added_sugars_g', protein: 'protein_g', vitD: 'vitamin_d_mcg', calcium: 'calcium_mg', iron: 'iron_mg', potassium: 'potassium_mg' };
 const numT = { type: 'NUMBER', nullable: true }, strT = { type: 'STRING' }, nProps = Object.fromEntries(Object.values(N_AI).map(k => [k, numT]));
-const MEAL_SCHEMA = { type: 'OBJECT', required: ['items'], properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', required: ['name', 'amount', 'grams', 'confidence', ...['kcal', 'protein', 'fat', 'carbs', 'sodium'].map(k => N_AI[k])], properties: { name: strT, brand: { type: 'STRING', nullable: true }, amount: strT, grams: { type: 'NUMBER' }, usda_name: { type: 'STRING', nullable: true }, confidence: { type: 'STRING', enum: ['high', 'medium', 'low'] }, note: { type: 'STRING', nullable: true }, ...nProps } } }, improve: { type: 'STRING', nullable: true } } };
+const MEAL_SCHEMA = { type: 'OBJECT', required: ['items'], properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', required: ['name', 'amount', 'grams', 'confidence', ...['kcal', 'protein', 'fat', 'carbs'].map(k => N_AI[k])], properties: { name: strT, brand: { type: 'STRING', nullable: true }, amount: strT, grams: { type: 'NUMBER' }, usda_name: { type: 'STRING', nullable: true }, confidence: { type: 'STRING', enum: ['high', 'medium', 'low'] }, note: { type: 'STRING', nullable: true }, ...nProps } } }, improve: { type: 'STRING', nullable: true } } };
 const LABEL_SCHEMA = { type: 'OBJECT', required: ['readable'], properties: { readable: { type: 'BOOLEAN' }, name: { type: 'STRING', nullable: true }, brand: { type: 'STRING', nullable: true }, serving: { type: 'STRING', nullable: true }, serving_amount: numT, serving_unit: { type: 'STRING', nullable: true, enum: ['g', 'ml'] }, ...nProps } };
 const MEAL_ASK = `You estimate nutrition for a food log. Work out each food in the meal and how much of it was eaten.
 Rules:
@@ -1223,12 +1230,13 @@ Rules:
 - Oil and butter don't show in a picture. If something looks fried, roasted or shiny and no fat was mentioned, add a likely amount as its own entry with low confidence, and make improve ask how much oil or butter was used.
 - grams is the weight eaten, without shells, pits, peels or bones.
 - All nutrient numbers are for the amount eaten, not per 100 g and not per serving.
-- For a plain food, set usda_name to its exact USDA FoodData Central SR Legacy description, for example "Egg, whole, raw, fresh", "Butter, salted" or "Avocados, raw, all commercial varieties". For store brands and mixed dishes set it to null.
+- For a plain food, set usda_name to its exact USDA FoodData Central SR Legacy description, for example "Egg, whole, raw, fresh", "Butter, salted" or "Avocados, raw, all commercial varieties". The app then uses USDA's own numbers, so for these foods give only calories, protein_g, carbs_g and fat_g and leave out every other nutrient. For store brands and mixed dishes set usda_name to null and give every nutrient you can judge.
 - For a named brand, use that product's real label if you know it. If you don't, use a close match and say so in note.
-- Use null for a nutrient you can't judge. Never write 0 for unknown.
+- Leave out a nutrient you can't judge. Never write 0 for unknown.
 - Check that calories are close to 4 x protein + 4 x carbs + 9 x fat.
 - confidence is high only when both the food and its amount are clear.
-- note is one short sentence, or null. improve is one short sentence naming the single detail that would help most, or null.`;
+- note is one short sentence, only when it helps. improve is one short sentence naming the single detail that would help most, or null.
+- Write the JSON on one line, with no extra spaces.`;
 const LABEL_ASK = `Read the Nutrition Facts label in this picture. Copy the numbers exactly as printed for ONE serving.
 Rules:
 - If there are two columns, use the per serving column, not per container and not "as prepared".
@@ -1236,38 +1244,84 @@ Rules:
 - "Less than 1 g" is 0.5. "Less than 5 mg" is 2.5.
 - Use null for anything not printed or not readable. Never guess and never work a number out.
 - name and brand only if they are visible.
-- readable is false when this isn't a Nutrition Facts label or you can't read the calories.`;
-/* Free models. 3.8 Flash goes first because it had the smallest calorie error of 8 AIs on 802 weighed meals (arXiv 2610.26538, October 2026).
-   The newer ones come next, and nobody has tested them on food yet. The next one is tried when one is missing, busy or used up. */
-const MODELS = ['gemini-3.8-flash', 'gemini-helium', 'gemini-4-hydrogen', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
-const AI_TEST = 'https://arxiv.org/abs/2610.26538';
+- readable is false when this isn't a Nutrition Facts label or you can't read the calories.
+- Write the JSON on one line, with no extra spaces.`;
+/* Free AIs, in the order they get asked. 3.8 Flash had the smallest calorie error of 8 AIs on 802 weighed meals (arXiv 2610.26538, October 2026).
+   3.5 Flash-Lite came second to it on 140 meals, in under half the time (github.com/JackElieson/meal-photo-eval, December 2026).
+   Nobody has tested the rest on food yet, so they only get asked when those two can't answer. */
+const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-helium', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-flash-latest'], [BEST_AI, QUICK_AI] = MODELS;
+const AI_TEST = 'https://arxiv.org/abs/2610.26538', AI_TEST2 = 'https://github.com/JackElieson/meal-photo-eval';
 /* gemini-3.8-flash reads better as Gemini 3.8 Flash */
-const aiName = m => String(m || '').split('-').map(w => w[0] ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
+const aiName = m => String(m || '').split('-').map(w => w[0] ? w[0].toUpperCase() + w.slice(1) : w).join(' ').replace('Flash Lite', 'Flash-Lite');
 const AI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 class AIError extends Error { }
-async function askAI(ask, text, img, schema) {
-  const key = S.keys.ai; if (!key) throw new AIError('Add your free AI key in Settings first.');
-  const parts = [{ text: ask + (text ? '\n\nWhat the person said: ' + text : '') }]; if (img) parts.push({ inline_data: { mime_type: 'image/jpeg', data: img } });
-  const body = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { response_mime_type: 'application/json', response_schema: schema } });
-  /* the one that worked last time goes first, until this list changes */
-  let list = [...new Set([S.keys.from === MODELS[0] ? S.keys.model : '', ...MODELS].filter(Boolean))], last = '', listed = false;
-  for (let i = 0; i < list.length && i < 10; i++) {
-    let r; try { r = await getJSON(`${AI_URL}/${list[i]}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body }, 75000); } catch (e) { throw new AIError(e.name === 'AbortError' ? 'The AI took too long. Try again.' : 'Can\'t reach the AI. Check your internet connection.'); }
-    const err = r.json && r.json.error, msg = err ? String(err.message || '') : '';
-    if (r.status === 200 && r.json) {
-      const c = (r.json.candidates || [])[0], out = c && c.content && (c.content.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-      if (!out) throw new AIError('The AI wouldn\'t answer that one. Try a different picture or describe it in words.');
-      const j = pullJSON(out); if (!j) { last = 'The AI\'s answer got cut off. Try again.'; continue; }
-      if (S.keys.model !== list[i] || S.keys.from !== MODELS[0]) { S.keys.model = list[i]; S.keys.from = MODELS[0]; kv.set('keys', S.keys); }
-      return j;
-    }
-    if (/API key|API_KEY/i.test(msg) || r.status === 401 || r.status === 403) throw new AIError('Google didn\'t accept your AI key. Check it in Settings.');
-    if (r.status === 429) last = 'You\'ve used up the free AI for now. Try again later, or type it in.';
-    else if (r.status >= 500) last = 'The AI is busy. Try again in a minute.';
-    else last = 'The AI couldn\'t handle that. Try again, or type it in.';
-    if (i === list.length - 1 && !listed) { listed = true; try { const l = await getJSON(`${AI_URL}?pageSize=200`, { headers: { 'x-goog-api-key': key } }); list.push(...((l.json && l.json.models) || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/.test(m.name) && !/image|tts|audio|live|embed/.test(m.name)).map(m => m.name.replace('models/', '')).filter(m => !list.includes(m)).slice(0, 3)); } catch (e) { } }
+const AI_SAY = { key: 'Google didn\'t accept your AI key. Copy the whole key and paste it in Settings again.', limit: 'You\'ve used up the free AI for now. Try again later, or type it in.', busy: 'Google\'s free AI is too busy right now. Try again in a few minutes, or type it in.', net: 'Can\'t reach the AI. Check your internet connection.', no: 'The AI wouldn\'t answer that one. Try a different picture or describe it in words.', cut: 'The AI\'s answer got cut off. Try again.', odd: 'The AI couldn\'t handle that. Try again, or type it in.' };
+/* the one message that explains a string of failed tries best */
+const aiWhy = bad => bad.length && bad.every(x => x === 'limit') ? 'limit' : bad.length && bad.every(x => x === 'net') ? 'net' : ['no', 'cut'].find(x => bad.includes(x)) || (!bad.length || bad.some(x => /busy|slow|limit/.test(x)) ? 'busy' : bad.includes('net') ? 'net' : 'odd');
+const aiParts = (ask, text, img) => [{ text: ask + (text ? '\n\nWhat the person said: ' + text : '') }, ...(img ? [{ inline_data: { mime_type: 'image/jpeg', data: img } }] : [])];
+/* Asks one AI once. Gives back { j } with its answer, or { why } with what went wrong.
+   Low thinking is how both food tests ran 3.8 Flash. It's faster, and thinking harder didn't make it more accurate. */
+async function askOne(model, parts, schema, o = {}) {
+  const think = !o.plain && !/lite/.test(model), body = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { response_mime_type: 'application/json', response_schema: schema, ...(think ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}) } });
+  let r; try { r = await getJSON(`${AI_URL}/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': S.keys.ai }, body, signal: o.signal }, o.ms || 40000); } catch (e) { return { why: e.name === 'AbortError' ? 'slow' : 'net' }; }
+  const err = r.json && r.json.error, msg = err ? String(err.message || '') : '';
+  if (r.status === 200) {
+    const c = ((r.json || {}).candidates || [])[0], out = c && c.content && (c.content.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''); if (!r.json) return { why: 'cut' }; if (!out) return { why: 'no' };
+    const j = pullJSON(out); return !j ? { why: 'cut' } : o.good && !o.good(j) ? { why: 'empty', j } : { j };
   }
-  throw new AIError(last || 'The AI couldn\'t answer. Try again.');
+  if (r.status === 401 || /API key|API_KEY/i.test(msg)) return { why: 'key' };
+  if (r.status === 400 && think && /thinking/i.test(msg)) return askOne(model, parts, schema, { ...o, plain: true });
+  return { why: r.status === 429 ? 'limit' : r.status >= 500 ? 'busy' : 'odd' };
+}
+/* One AI after another until one answers. A stuck one doesn't hold things up: after 6 seconds the next one starts too, and the first answer wins. */
+const AI_STEP = { ms: 6000 };
+function askEach(models, parts, schema, o = {}) {
+  return new Promise(done => {
+    const bad = [], c = new AbortController(); let i = 0, live = 0, over = false, t;
+    const end = r => { if (over) return; over = true; clearTimeout(t); c.abort(); done(r); };
+    const next = () => {
+      clearTimeout(t); if (over) return; const m = models[i++]; if (!m) { if (!live) end({ why: aiWhy(bad) }); return; }
+      live++; t = setTimeout(next, AI_STEP.ms);
+      askOne(m, parts, schema, { signal: c.signal, ms: 30000 }).then(r => { live--; if (over) return; if (r.j && !r.why) return end({ j: r.j, by: m }); if (r.why === 'key') return end(r); bad.push(r.why); next(); });
+    };
+    if (o.signal) o.signal.addEventListener('abort', () => end({ why: 'slow' }), { once: true });
+    next();
+  });
+}
+/* If Google ever drops every AI on the list, this asks what it has now */
+async function moreAIs(have) { try { const l = await getJSON(`${AI_URL}?pageSize=200`, { headers: { 'x-goog-api-key': S.keys.ai } }); return ((l.json && l.json.models) || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/.test(m.name) && !/image|tts|audio|live|embed/.test(m.name)).map(m => m.name.replace('models/', '')).filter(m => !have.includes(m)).slice(0, 3); } catch (e) { return []; } }
+/* The most accurate AI goes first. If it hasn't answered in 5 seconds, the quick one gets asked too. He can use that answer as soon as it's in,
+   and at 25 seconds it's used by itself, so a slow day at Google never means a long wait. o.host is the screen that's waiting. */
+const AI_WAIT = { quick: 5000, use: 25000, all: 90000 };
+function askAI(ask, text, img, schema, o = {}) {
+  if (!S.keys.ai) return Promise.reject(new AIError('Add your free AI key in Settings first.'));
+  const parts = aiParts(ask, text, img), T = { ...AI_WAIT, ...o.wait }, live = new Map(), timers = [], bad = [], list = [...MODELS]; let next = 0, spare = null, over = false, late = false, listed = false, why = '';
+  return new Promise((done, fail) => {
+    const end = (fn, x) => { if (over) return; over = true; timers.forEach(clearTimeout); live.forEach(c => c.abort()); fn(x); };
+    const give = a => end(done, { ...a, why: a.by === BEST_AI ? '' : why || 'slow' }), quit = k => end(fail, new AIError(AI_SAY[k || aiWhy(bad)]));
+    const start = () => {
+      const m = list[next]; if (over) return;
+      if (!m) { if (live.size) return; if (listed) return quit(); listed = true; return moreAIs(list).then(l => { list.push(...l); start(); }); }
+      next++; const c = new AbortController(); live.set(m, c);
+      askOne(m, parts, schema, { signal: c.signal, ms: m === BEST_AI ? T.all : /lite/.test(m) ? 12000 : 25000, good: o.good }).then(r => {
+        live.delete(m); if (over) return;
+        /* finding no food is an answer too, unless the best one is still looking */
+        if (r.j && (!r.why || !live.has(BEST_AI))) { const a = { j: r.j, by: m }; if (m === BEST_AI || late || !live.has(BEST_AI)) return give(a); if (!spare) { spare = a; if (o.onQuick) o.onQuick(() => give(a)); } return; }
+        if (r.why === 'key' || (r.why === 'net' && navigator.onLine === false)) return quit(r.why);
+        bad.push(r.why === 'empty' ? 'no' : r.why); if (m === BEST_AI) { why = r.why; if (spare) return give(spare); }
+        if (![...live.keys()].some(k => k !== BEST_AI) && !spare) start();
+      });
+    };
+    if (o.host) o.host.stop = () => quit('odd');
+    timers.push(setTimeout(() => { if (next === 1) start(); }, T.quick), setTimeout(() => { late = true; if (spare) give(spare); else if (o.onLate) o.onLate(); }, T.use), setTimeout(() => quit(), T.all));
+    start();
+  });
+}
+/* Asking about an AI checks the key without using up a question. If that doesn't get through, a tiny question to the quick one does it. */
+const OK_ASK = ['Answer with {"ok": true}', { type: 'OBJECT', required: ['ok'], properties: { ok: { type: 'BOOLEAN' } } }];
+async function checkKey() {
+  try { const r = await getJSON(`${AI_URL}/${BEST_AI}`, { headers: { 'x-goog-api-key': S.keys.ai } }, 8000), m = String(((r.json || {}).error || {}).message || ''); if (r.status === 200 || r.status === 404) return 'ok'; if (r.status === 401 || r.status === 403 || /API key|API_KEY/i.test(m)) return 'bad'; } catch (e) { }
+  if (navigator.onLine === false) return 'net'; const r = await askOne(QUICK_AI, aiParts(OK_ASK[0]), OK_ASK[1], { ms: 10000 }); return r.j ? 'ok' : r.why === 'key' ? 'bad' : r.why === 'limit' ? 'ok' : 'unsure';
 }
 /* Finds the JSON in an answer, even with words or code fences around it */
 function pullJSON(t) {
@@ -2138,9 +2192,9 @@ V.scan = () => top_('Scan a barcode') + `<div class="cam" id="cam"><video id="vi
 After.scan = () => startScan();
 V.looking = () => top_('Looking it up') + `<div class="panel center"><div class="spin"></div><p>Barcode ${esc(showCode(S.p.code))}</p><p class="quiet">Checking Open Food Facts and USDA at the same time.</p></div>`;
 V.missing = () => {
-  const p = S.p, half = p.name;
-  return top_(p.offline ? 'Can\'t reach the food databases' : half ? 'The label is missing' : 'Can\'t find this product') + `<div class="panel stack"><p>${p.offline ? 'Check your internet connection and try again.' : half ? `Found <b>${esc(p.name)}</b>, but nobody has entered its nutrition numbers.` : p.down ? `Barcode ${esc(showCode(p.code))} isn't in ${p.down === 'USDA' ? 'Open Food Facts' : 'USDA'}, and ${p.limit ? 'USDA\'s lookups are used up for now' : esc(p.down) + ' isn\'t answering right now'}. You can try again later, or add it yourself.` : `Barcode ${esc(showCode(p.code))} isn't in Open Food Facts or USDA.`}</p><p>Add it once and it's saved. The next time you scan it, it comes right up.</p></div>
-  <ul class="list">${navRow('missLabel', 'type', 'Enter the label', 'Most accurate. Take a picture or type it.')}${navRow('missAI', 'camera', 'Take a picture of the food', 'AI gives you a rough estimate.')}${navRow('again', p.offline ? 'again' : 'scan', p.offline ? 'Try again' : 'Scan again', p.offline ? 'Looks up the same barcode' : 'In case it read the wrong number')}</ul>`;
+  const p = S.p, half = p.name, snap = S.keys.ai && !p.offline;
+  return top_(p.offline ? 'Can\'t reach the food databases' : half ? 'The label is missing' : 'Can\'t find this product') + `<div class="panel stack"><p>${p.offline ? 'Check your internet connection and try again.' : half ? `Found <b>${esc(p.name)}</b>, but nobody has entered its nutrition numbers.` : p.down ? `Barcode ${esc(showCode(p.code))} isn't in ${p.down === 'USDA' ? 'Open Food Facts' : 'USDA'}, and ${p.limit ? 'USDA\'s lookups are used up for now' : esc(p.down) + ' isn\'t answering right now'}. You can try again later, or add it yourself.` : `Barcode ${esc(showCode(p.code))} isn't in Open Food Facts or USDA.`}</p>${snap ? `<p><b>Take one photo of the Nutrition Facts</b> and the app fills in everything. Get the ingredients in it too if you can. Next time you scan this, it comes right up.</p>${snapBtn('Take a photo of the label')}` : '<p>Add it once and it\'s saved. The next time you scan it, it comes right up.</p>'}</div>
+  <ul class="list">${snap ? navRow('missLabel', 'type', 'Type it in', 'If you can\'t get a clear photo') : navRow('missLabel', 'type', 'Enter the label', 'The most accurate way')}${p.offline ? '' : navRow('missAI', 'camera', 'Take a picture of the food', 'AI gives you a rough estimate.')}${navRow('again', p.offline ? 'again' : 'scan', p.offline ? 'Try again' : 'Scan again', p.offline ? 'Looks up the same barcode' : 'In case it read the wrong number')}</ul>${S.keys.ai || p.offline ? '' : '<div class="panel"><p>With the free AI on, one photo of the label fills all of this in for you.</p><button class="more" data-a="toAISetup">Turn on the free AI</button></div>'}`;
 };
 
 /* ----- check it, then add ----- */
@@ -2156,8 +2210,8 @@ const mealPick = val => `<div class="f" role="group" aria-label="Meal">Meal<div 
 V.confirm = () => {
   const p = S.p, f = p.food, edit = !!p.entryId, item = p.itemIndex !== undefined;
   const pickOne = p.alt ? pickHTML(f, p.alt) : '', looked = !edit && !item && (p.checks || []).length > 0;
-  return top_(edit ? 'Change this food' : item ? 'Change this item' : 'Check it, then add') + `<div class="panel stack"><div><h2>${esc(f.name)}</h2><p class="quiet" style="margin-top:3px">${f.brand ? esc(f.brand) + '. ' : ''}${srcHTML(f)}${f.usdaName && f.usdaName !== f.name ? ': ' + esc(f.usdaName) : ''}.${f.code ? ' Barcode ' + esc(showCode(f.code)) + '.' : ''}</p>${f.note ? `<p class="quiet">${esc(f.note)}</p>` : ''}</div>
-  ${pickOne || checksHTML(p.checks) + (looked ? `<div class="btns">${f.src === 'on' ? '<button class="btn alt sm" data-a="checkWeb">Check the web</button>' : ''}<button class="btn alt sm" data-a="fix">Fix the numbers</button></div>` : '')}</div>${pickOne ? '' : `${item ? '' : `<div id="score">${scoreStrip(f, p)}</div>`}
+  return top_(edit ? 'Change this food' : item ? 'Change this item' : 'Check it, then add') + `<div class="panel stack"><div><h2>${esc(f.name)}</h2><p class="quiet" style="margin-top:3px">${f.brand ? esc(f.brand) + '. ' : ''}${p.shot ? 'From your photo' : srcHTML(f)}${f.usdaName && f.usdaName !== f.name ? ': ' + esc(f.usdaName) : ''}.${f.code ? ' Barcode ' + esc(showCode(f.code)) + '.' : ''}</p>${f.note ? `<p class="quiet">${esc(f.note)}</p>` : ''}</div>
+  ${pickOne || checksHTML(p.checks) + clashHTML(p) + (looked ? `<div class="btns">${f.src === 'on' ? '<button class="btn alt sm" data-a="checkWeb">Check the web</button>' : ''}<button class="btn alt sm" data-a="fix">Fix the numbers</button>${S.keys.ai && f.code ? snapBtn(p.shot ? 'New photo' : 'Photo of the label', 'alt sm') : ''}</div>` : '') + shotHTML(p)}</div>${pickOne ? '' : `${item ? '' : `<div id="score">${scoreStrip(f, p)}</div>${edit ? '' : ingrAsk(f)}`}
   <div class="panel stack"><div class="amt"><div class="f"><label for="amt">How much</label><div class="step"><button type="button" class="m" data-a="step" data-n="-1" aria-label="Less">${ICON.less}</button><input id="amt" type="text" inputmode="decimal" autocomplete="off" data-i="amt" placeholder="0" value="${p.amt ? esc(plainNum(p.amt, 2)) : ''}"><button type="button" class="p" data-a="step" data-n="1" aria-label="More">${ICON.add}</button></div></div><label class="f" for="unit">Measured in<select id="unit" data-c="unit">${opts(unitsFor(f).map(([k, t]) => [k, t.replace(/^serving: /, '')]), p.unit)}</select></label></div>
   ${item ? '' : `${mealPick(p.meal)}<label class="f" for="day">Day<input id="day" type="date" data-c="day" value="${esc(p.day)}" max="${addDays(dayKey(), 7)}"></label>`}</div>
   <div id="lbl">${confirmLabel()}</div>
@@ -2177,7 +2231,7 @@ function pickHTML(a, b) {
   const per = f => { const d = f.serv && has(f.serv.amt) ? f.serv.amt : 100; return n => has(n) ? n * d / f.ref.amt : null; };
   const pa = per(a), pb = per(b), diff = compare(a, b) || [], size = a.serv && b.serv && !sameServ(a.serv, b.serv), says = [Math.round(pa(a.n.kcal) || 0), Math.round(pb(b.n.kcal) || 0)], rows = ['kcal', 'fat', 'carbs', 'protein', 'sodium'].map(k => { const x = pa(a.n[k]), y = pb(b.n[k]), u = NK[k].u, off = diff.includes(k); return `<tr class="${off ? 'bad' : ''}"><td>${NK[k].name}</td><td>${has(x) ? withUnit(x, u) : '?'}</td><td>${has(y) ? withUnit(y, u) : '?'}</td></tr>`; }).join('');
   return `<div><p><b>The two databases don't match.</b> Look at the package and pick the one that does.${size ? ' They use different serving sizes. The red lines are off even for the same amount.' : ''}</p><table class="pick"><thead><tr><th scope="col"><span class="sr">Per serving</span></th><th scope="col">${esc(SRC[a.src])}</th><th scope="col">${esc(SRC[b.src])}${yearOf(b) ? ` (${yearOf(b)})` : ''}</th></tr></thead><tbody><tr><td>Serving</td><td>${unitHTML(servText(a) || '100 g')}</td><td>${unitHTML(servText(b) || '100 g')}</td></tr>${rows}</tbody></table>
-  <div class="btns">${says.map((c, i) => `<button class="btn alt sm" data-a="pick" data-n="${i}">${says[0] !== says[1] ? `Package says ${fmt(c, '')} calories` : `Use ${i ? 'USDA' : 'Open Food Facts'}`}</button>`).join('')}</div><button class="more" data-a="fix">Neither. I'll type the label.</button></div>`;
+  <div class="btns">${says.map((c, i) => `<button class="btn alt sm" data-a="pick" data-n="${i}">${says[0] !== says[1] ? `Package says ${fmt(c, '')} calories` : `Use ${i ? 'USDA' : 'Open Food Facts'}`}</button>`).join('')}</div>${S.keys.ai && a.code ? `<div class="btns" style="margin-top:10px">${snapBtn('Neither. Take a photo of the label', 'alt sm')}</div>` : ''}<button class="more" data-a="fix">Neither. I'll type the label.</button></div>`;
 }
 
 /* ----- enter or fix a label ----- */
@@ -2186,7 +2240,7 @@ const labelNum = (x, v) => has(v) ? plainNum(+v, x.k === 'kcal' ? 0 : x.u === 'g
 V.label = () => {
   const d = S.p.draft, un = d.unit || 'g';
   const num = x => `<div class="num${x.ind ? ' i' + x.ind : ''}"><label for="n_${x.k}">${x.ind ? x.name : `<b>${x.name}</b>`}</label><div class="u"><input id="n_${x.k}" type="text" inputmode="decimal" autocomplete="off" value="${esc(labelNum(x, d.n[x.k]))}"><span>${x.u || 'cal'}</span></div></div>`;
-  return top_(S.p.title || 'Enter the label') + `${S.p.noPhoto ? '' : S.keys.ai ? `<div class="panel stack"><p><b>Fastest way:</b> take a picture of the Nutrition Facts and the AI fills this in. Check it against the package before you save.</p><label class="btn" for="labelShot">${ICON.camera}Take a picture of the label</label><input class="sr" id="labelShot" type="file" accept="image/*" data-c="labelPhoto"><p id="labelMsg" aria-live="polite"></p></div>` : `<div class="panel"><p>With the free AI on, you can take a picture of the label and it fills this in.</p><button type="button" class="more" data-a="toAISetup">Turn on the free AI</button></div>`}
+  return top_(S.p.title || 'Enter the label') + `${S.p.noPhoto ? '' : S.keys.ai ? `<div class="panel stack"><p><b>Fastest way:</b> take a photo of the label and the app fills in everything, ingredients too.</p>${snapBtn('Take a photo of the label', '', 1)}</div>` : `<div class="panel"><p>With the free AI on, you can take a picture of the label and it fills this in.</p><button type="button" class="more" data-a="toAISetup">Turn on the free AI</button></div>`}
   <form data-s="label" novalidate><div class="panel stack">${S.p.filled ? '<p class="ok">Filled in from your picture. Check every number against the package.</p>' : ''}
   ${field('l_name', 'Name of the food', d.name, { ph: 'Turkey sausage patties' })}${field('l_brand', 'Brand', d.brand, { ph: 'Optional' })}
   ${field('l_serv', 'Serving size on the label', d.serv, { ph: '2 patties' })}
@@ -2197,7 +2251,13 @@ V.label = () => {
 };
 
 /* ----- AI estimate ----- */
-V.ai = () => top_('Photo or describe it') + (S.p.busy ? `<div class="panel center"><div class="spin"></div><p>Working out what's in it. This can take up to a minute.</p></div>` : `<form data-s="ai"><div class="panel stack">${S.p.code ? `<p>This gets saved under barcode ${esc(showCode(S.p.code))}.</p>` : ''}
+/* What it says while an AI is working, and the button that skips the rest of the wait */
+const quickBtn = p => p.quick ? `<button type="button" class="btn alt" data-a="quick">${esc(p.quickSay)}</button>` : '';
+const waitHTML = p => `<div class="spin"></div><p id="waitSay" aria-live="polite">${esc(p.say)}</p><div id="waitMore">${quickBtn(p)}</div>`;
+function setWait(p, say, quick, quickSay) { Object.assign(p, { say, quick, quickSay }); if (S.p !== p || !$('#waitSay')) return; $('#waitSay').textContent = say; $('#waitMore').innerHTML = quickBtn(p); }
+/* says it when the most accurate AI wasn't the one that answered */
+const byText = p => { const best = aiName(BEST_AI).replace('Gemini ', ''); return !p.by ? '' : ` Estimated by ${esc(aiName(p.by))}${p.by === BEST_AI ? '' : p.why === 'limit' ? `, because you've used up ${best} for now` : `, because ${best} ${p.why === 'slow' ? 'was slow' : p.why === 'busy' ? 'was busy' : 'didn\'t answer'}`}.`; };
+V.ai = () => top_('Photo or describe it') + (S.p.busy ? `<div class="panel center">${waitHTML(S.p)}</div>` : `<form data-s="ai"><div class="panel stack">${S.p.code ? `<p>This gets saved under barcode ${esc(showCode(S.p.code))}.</p>` : ''}
   ${S.p.img ? `<img class="shot" alt="Your picture" src="${S.p.img.url}"><button type="button" class="more" data-a="noShot">Remove the picture</button>` : ''}
   <label class="btn alt" for="foodShot">${ICON.camera}${S.p.img ? 'Use a different picture' : 'Take or choose a picture'}</label><input class="sr" id="foodShot" type="file" accept="image/*" data-c="foodPhoto">
   <label class="f" for="say">What did you eat?<small>Say how much of each thing. Brands help. A picture alone can be off by 20% or more.</small><textarea id="say" data-i="say" placeholder="2 large eggs, 1 tbsp butter, 2 slices Texas toast">${esc(S.p.text || '')}</textarea></label>
@@ -2206,7 +2266,7 @@ V.ai = () => top_('Photo or describe it') + (S.p.busy ? `<div class="panel cente
   <div class="panel stack"><h2>Or use Claude for now</h2><p>1. Copy this request and paste it into a Claude chat. Add your picture there.</p><button type="button" class="btn alt" data-a="copyAsk">Copy the request</button><p>2. Copy Claude's whole answer and paste it here.</p><label class="sr" for="paste">Claude's answer</label><textarea id="paste" placeholder="Paste Claude's answer"></textarea><button type="button" class="btn alt" data-a="pasteAsk">Use this answer</button></div>`}</form>`);
 V.airesult = () => {
   const p = S.p, on = p.items, t = sumN(on.map(i => nutrientsFor(i.food, i.amt, i.unit) || {}));
-  return top_(p.web ? 'From the web' : 'AI estimate') + `<p class="box-note">${p.web ? 'Tap a food to change how much you had, or to remove it.' : `Tap anything that's off to change it. ${on.some(i => i.food.usdaName) ? 'Basic foods use USDA numbers. ' : ''}The amounts are guesses unless you measured.${p.by ? ` Estimated by ${esc(aiName(p.by))}.` : ''}`}</p>
+  return top_(p.web ? 'From the web' : 'AI estimate') + `<p class="box-note">${p.web ? 'Tap a food to change how much you had, or to remove it.' : `Tap anything that's off to change it. ${on.some(i => i.food.usdaName) ? 'Basic foods use USDA numbers. ' : ''}The amounts are guesses unless you measured.${byText(p)}`}</p>
   <ul class="list">${on.map((i, x) => { const n = nutrientsFor(i.food, i.amt, i.unit) || {}; return `<li><button class="item" data-a="item" data-n="${x}"><span><span class="nm">${esc(i.food.name)}</span><span class="st">${i.food.brand && i.food.src === 'web' ? esc(i.food.brand) + ', ' : ''}${esc(i.said || amountText(i.food, i.amt, i.unit))}. ${i.food.src === 'web' ? (i.food.link ? 'From ' + esc(siteOf(i.food.link)) : 'No web page given') : i.food.usdaName ? 'USDA numbers' : i.conf === 'high' ? 'Good guess' : i.conf === 'low' ? 'Rough guess' : 'Fair guess'}.${i.food.note ? ' ' + esc(i.food.note) : ''}</span>${i.warn ? `<span class="err">${esc(i.warn)}</span>` : ''}</span><span class="rt"><b>${fmt(n.kcal || 0, '')}</b><span class="st">${has(n.protein) ? fmt(n.protein, 'g') + ' g protein' : 'protein ?'}</span></span></button></li>`; }).join('') || '<li><p style="padding:18px 20px">Nothing left. Go back and try again.</p></li>'}</ul>
   ${lostHTML(p.lost)}
   ${p.ask ? `<div class="panel"><p><b>To get closer:</b> ${esc(p.ask)}</p></div>` : ''}
@@ -2317,7 +2377,7 @@ V.goals = () => {
 const lookNow = () => ({ mode: 'auto', color: 'lake', ...(S.look || {}) });
 V.settings = () => top_('Settings') + `<form class="panel stack" data-s="noop"><h2>Look</h2><div class="seg" role="radiogroup" aria-label="Light or dark">${[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => `<label><input type="radio" name="mode" value="${v}" data-c="mode"${v === lookNow().mode ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div><div class="dots" role="radiogroup" aria-label="Color">${Object.entries(LOOKS).map(([k, [name, h, q]]) => `<label><input type="radio" name="color" value="${k}" data-c="color" aria-label="${name}"${k === lookNow().color ? ' checked' : ''}><span style="--w:${h};--q:${q}"></span></label>`).join('')}</div></form>
 <div class="panel stack"><h2>Test this phone</h2><p>Checks the camera, the scanner, the food databases and saving.</p><button class="btn" data-a="toTest">Test my phone</button></div>
-<form class="panel stack" data-s="aikey" id="aiBox"><h2>Free AI</h2><p>Estimates meals and reads labels from pictures. It starts with Gemini 3.8 Flash, which came closest of 8 AIs in ${linkTo(AI_TEST, 'a 2026 test on 802 weighed meals')}.</p><p>1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with a Google account.<br>2. Tap <b>Create API key</b> and copy it.<br>3. Paste it here.</p><label class="f" for="k_ai">Your key<input id="k_ai" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.keys.ai || '')}"></label><p id="kMsg" aria-live="polite"></p><button class="btn">Save and test the key</button><p class="foot">The key stays on this phone. On the free plan, Google can use the pictures and text you send to improve its products, so keep faces and private papers out of them.</p></form>
+<form class="panel stack" data-s="aikey" id="aiBox"><h2>Free AI</h2><p>Estimates meals and reads labels from pictures. It starts with ${aiName(BEST_AI)}, which came closest of 8 AIs in ${linkTo(AI_TEST, 'a 2026 test on 802 weighed meals')}. If that one is slow, ${aiName(QUICK_AI)} steps in. It came second in ${linkTo(AI_TEST2, 'a test on 140 meals')}.</p><p>1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with a Google account.<br>2. Tap <b>Create API key</b> and copy it.<br>3. Paste it here.</p><label class="f" for="k_ai">Your key<input id="k_ai" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.keys.ai || '')}"></label><p id="kMsg" aria-live="polite"></p><button class="btn">Save and test the key</button><p class="foot">The key stays on this phone. On the free plan, Google can use the pictures and text you send to improve its products, so keep faces and private papers out of them.</p></form>
 <div class="panel stack"><h2>Backup</h2><p>Your food log and lifts live only on this phone. ${S.backed ? backedText() : 'Save a copy every week or so.'} Use it to move to another phone or iPad. On an iPhone, pick <b>Save to Files</b>.</p><button class="btn" data-a="backup">Save a backup</button><label class="btn alt" for="restore">Load a backup</label><input class="sr" id="restore" type="file" accept=".json,.txt,application/json,text/plain" data-c="restore"><p class="quiet">Loading adds everything in the backup to this phone and brings back its goals.</p><p id="bMsg" aria-live="polite"></p></div>
 <form class="panel stack" data-s="usdakey"><h2>USDA key, optional</h2><p>The app looks up ${S.keys.usda ? 'brands with your own key' : 'brands with USDA\'s shared demo key, which allows about 50 lookups a day'}. If it runs out, <a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener">get your own free key</a>.</p><label class="f" for="k_usda">Your key<input id="k_usda" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.keys.usda || '')}"></label><button class="btn alt">Save</button></form>
 <div class="panel stack"><h2>Start over</h2>${S.p.sure ? '<p>This deletes your food log, lifts, saved foods, weigh-ins, goals and keys from this phone. You can\'t undo it.</p><button class="btn" data-a="keepAll">Keep everything</button><button class="btn red" data-a="eraseNow">Yes, erase it all</button>' : '<button class="btn red" data-a="erase">Erase everything</button>'}</div>
@@ -2325,7 +2385,7 @@ V.settings = () => top_('Settings') + `<form class="panel stack" data-s="noop"><
 V.test = () => top_('Test my phone') + `<div class="panel stack"><ul class="checks">${(S.p.checks || []).map(c => `<li>${MARK[c[0]]}<span><b>${esc(c[1])}</b><br><span class="quiet">${esc(c[2])}</span></span></li>`).join('')}</ul>${S.p.done ? `<p><b>${S.p.checks.some(c => c[0] === 'bad') ? 'Something needs fixing. Take a screenshot and send it to Claude.' : 'All good. Your phone can run everything.'}</b></p>` : ''}<button class="btn" data-a="runTest"${S.p.running ? ' disabled' : ''}>${S.p.running ? 'Testing' : S.p.done ? 'Test again' : 'Start the test'}</button><p class="quiet">Tap Allow when it asks for the camera.</p></div>`;
 
 /* ================= 10. Moving around ================= */
-const VERSION = '2.3';
+const VERSION = '2.4';
 const BAR_VIEWS = ['today', 'weigh', 'goals', 'add', 'lifts', 'progress'];
 /* If midnight passes while the app is open, "today" moves on too */
 let lastToday = dayKey();
@@ -2412,15 +2472,17 @@ function dragEnd() {
 }
 /* A question copied for Claude is remembered until this screen is left, in case the phone closes the app meanwhile */
 function leaveWeb() { if (S.view === 'web' && S.pending) { S.pending = null; DB.del('kv', 'pending').catch(() => { }); } }
+/* leaving a screen calls off the AI it was waiting for */
+function leaveAI() { const p = S.p; if (p && p.stop) { p.left = true; p.stop(); p.stop = null; } }
 function go(view, p = {}, o = {}) {
-  stopScan(); leaveWeb(); leaveToast();
+  stopScan(); leaveWeb(); leaveToast(); leaveAI();
   if (o.root) S.back = []; else if (!o.replace) S.back.push({ view: S.view, p: S.p, y: scrollY });
   /* finishing something slides its screen away. One tab to another fades. */
   const from = has(TAB_AT[S.view]), kind = o.kind || (view === S.view ? 'tab' : o.root ? from ? 'tab' : 'pop' : (from && has(TAB_AT[view])) || (o.replace && S.view !== 'scan') ? 'tab' : 'push');
   moveTo(kind, () => { S.view = view; S.p = p; S.moved = Date.now(); draw(); scrollTo(0, 0); });
 }
 function goBack() {
-  stopScan(); leaveWeb(); leaveToast(); const b = S.back.pop(); if (!b) return go('today', {}, { root: 1 });
+  stopScan(); leaveWeb(); leaveToast(); leaveAI(); const b = S.back.pop(); if (!b) return go('today', {}, { root: 1 });
   moveTo('pop', () => { S.view = b.view; S.p = b.p; S.moved = Date.now(); draw(); scrollTo(0, b.y || 0); });
 }
 let toastTimer;
@@ -2467,9 +2529,9 @@ function draftFrom(f) {
   else { amt = f.ref.amt; serv = `${plainNum(amt)} ${unit}`; k = 1; }
   return { name: f.name, brand: f.brand || '', serv, amt: amt === null ? '' : plainNum(amt, 2), unit, n: scaleN(f.n, k) };
 }
-function foodFrom(d, code, base) {
-  const amt = has(d.amt) && +d.amt > 0 ? +d.amt : null, own = base && base.src !== 'usda' && base.id;
-  return { id: code ? 'c:' + code : own || 'my:' + newId(), code: code || '', name: d.name, brand: d.brand, src: 'label', ref: amt ? { amt, unit: d.unit } : { amt: 1, unit: 'serving' }, serv: { label: d.serv || '1 serving', amt, unit: d.unit }, ports: base && amt && baseUnit(base) === d.unit ? base.ports || [] : [], n: d.n, q: base && base.q ? base.q : { no: '', ...kindFromWords(d.name, '', d.unit, ''), ing: '', tags: [], src: 'you' } };
+function foodFrom(d, code, base, ing) {
+  const amt = has(d.amt) && +d.amt > 0 ? +d.amt : null, own = base && base.src !== 'usda' && base.id, q = base && base.q ? base.q : { no: '', ...kindFromWords(d.name, '', d.unit, ing || ''), ing: '', tags: [], src: 'you' };
+  return { id: code ? 'c:' + code : own || 'my:' + newId(), code: code || '', name: d.name, brand: d.brand, src: 'label', ref: amt ? { amt, unit: d.unit } : { amt: 1, unit: 'serving' }, serv: { label: d.serv || '1 serving', amt, unit: d.unit }, ports: base && amt && baseUnit(base) === d.unit ? base.ports || [] : [], n: d.n, q: ing ? { ...q, ing, tags: [], src: 'you', year: undefined } : q };
 }
 function readLabelForm() {
   const v = id => $('#' + id).value.trim(), n = {}; let bad = '';
@@ -2638,13 +2700,6 @@ const C = {
     if (S.view !== 'scan') return; if (r) { $('#toast').hidden = true; findCode(r.code); } else toast('No barcode found in that picture. Get closer, or type the numbers.');
   },
   async foodPhoto(b) { const f = b.files[0]; b.value = ''; if (!f) return; const p = S.p; p.text = $('#say').value; try { p.img = await photoForAI(f, 1280); p.err = ''; } catch (e) { p.err = 'Couldn\'t open that picture. Try another one.'; } if (S.p === p) draw(); },
-  async labelPhoto(b) {
-    const f = b.files[0]; b.value = ''; if (!f) return; const p = S.p, m = $('#labelMsg');
-    p.draft = readLabelForm().d; m.className = ''; m.innerHTML = '<div class="spin"></div>Reading the label'; let err = '';
-    try { const r = readLabel(await askAI(LABEL_ASK, '', (await photoForAI(f, 1800)).data, LABEL_SCHEMA)); if (!r) err = 'Couldn\'t read that one. Get the whole label in the picture, flat and in good light.'; else if (S.p === p) { p.draft = { name: p.draft.name || r.name, brand: p.draft.brand || r.brand, serv: r.serv, amt: r.amt === null ? '' : r.amt, unit: r.unit, n: r.n }; p.filled = true; p.warned = false; draw(); return; } }
-    catch (e) { err = e instanceof AIError ? e.message : 'Couldn\'t open that picture. Try another one.'; }
-    if (S.p === p) { const x = $('#labelMsg'); x.className = 'err'; x.textContent = err; }
-  },
   async restore(b) {
     const f = b.files[0], msg = $('#bMsg'); b.value = ''; if (!f) return; msg.className = ''; msg.textContent = 'Loading. Keep this open.';
     let d; try { d = JSON.parse(await f.text()); } catch (e) { } const say = (c, t) => { msg.className = c; msg.textContent = t; };
@@ -2695,7 +2750,7 @@ const F = {
     if (bad) return stop(`Check "${bad}". It needs to be a number.`);
     if (!d.name) return stop('Give the food a name so you can find it again.');
     if (!has(d.n.kcal)) return stop('Type the calories. They\'re the one number the app can\'t do without.');
-    const f = foodFrom(d, p.code, p.base), c = calorieCheck(d.n), o = odd(f), key = JSON.stringify(d.n) + d.amt;
+    const f = foodFrom(d, p.code, p.base, p.ing), c = calorieCheck(d.n), o = odd(f), key = JSON.stringify(d.n) + d.amt;
     if (p.warned !== key && (o || c.ok === false)) { p.warned = key; return stop(o ? 'Those numbers can\'t be right for that serving weight. Check them, then save again if they match the package.' : `The fat, carbs and protein add up to about ${fmt(c.sum, '')} calories, but you typed ${fmt(d.n.kcal, '')}. Check the label, then save again if it's right.`); }
     if (p.manage) { const old = p.base; if (!await saveFood({ ...f, id: old.src === 'usda' ? f.id : old.id, used: old.used, uses: old.uses })) return notSaved(); if (old.src === 'usda') await dropFood(old.id); goBack(); return toast('Saved. Next time it uses these numbers.'); }
     /* saved right away, so the typing isn't lost if the food is never added to a day */
@@ -2705,11 +2760,14 @@ const F = {
   },
   async ai() {
     const p = S.p; p.text = $('#say').value.trim(); if (!p.text && !p.img) { p.err = 'Add a picture or say what you ate.'; return draw(); }
-    p.busy = true; p.err = ''; draw(); let r, err = '';
-    try { r = readMeal(await askAI(MEAL_ASK, p.text, p.img && p.img.data, MEAL_SCHEMA)); if (!r.items.length) err = 'The AI couldn\'t find any food in that. Try another picture or describe it.'; }
+    Object.assign(p, { busy: true, left: false, err: '', quick: null, say: 'Working out what\'s in it. This can take up to 30 seconds.' }); draw(); let r, a, err = '';
+    try {
+      a = await askAI(MEAL_ASK, p.text, p.img && p.img.data, MEAL_SCHEMA, { host: p, good: j => Array.isArray(j.items) && j.items.length > 0, onQuick: use => setWait(p, `${aiName(BEST_AI)} is still working on it. A faster AI already has an answer.`, use, 'Use the faster answer'), onLate: () => setWait(p, 'Google\'s free AI is slow right now. Still trying.') });
+      r = readMeal(a.j); if (!r.items.length) err = 'The AI couldn\'t find any food in that. Try another picture or describe it.';
+    }
     catch (e) { if (!(e instanceof AIError)) console.error(e); err = e instanceof AIError ? e.message : 'Something went wrong. Try again.'; }
-    p.busy = false; p.err = err; if (S.p !== p) return; if (err) return draw();
-    go('airesult', { ...r, by: S.keys.model, meal: mealNow(), day: S.day, code: p.code }, { replace: true });
+    p.busy = false; p.quick = null; p.err = err; if (p.left || S.p !== p) return; if (err) return draw();
+    go('airesult', { ...r, by: a.by, why: a.why, meal: mealNow(), day: S.day, code: p.code }, { replace: true });
   },
   async weigh() {
     const lb = readNum($('#w_lb').value), day = $('#w_day').value, wt = $('#w_waist').value.trim(), waist = wt ? readNum(wt) : null, err = $('#wErr');
@@ -2731,8 +2789,12 @@ const F = {
     askToKeep(); S.day = dayKey(); go('today', {}, { root: 1 }); toast('Goals saved.');
   },
   async aikey() {
-    const k = $('#k_ai').value.trim(), m = $('#kMsg'); S.keys.ai = k || undefined; delete S.keys.model; delete S.keys.from; if (!await kv.set('keys', S.keys)) return notSaved('The key isn\'t saved.'); m.className = ''; if (!k) { m.textContent = 'Key removed.'; return; }
-    m.textContent = 'Testing the key'; try { await askAI('Answer with {"ok": true}', '', null, { type: 'OBJECT', required: ['ok'], properties: { ok: { type: 'BOOLEAN' } } }); m.className = 'ok'; m.textContent = `It works. You're using ${aiName(S.keys.model)}.`; } catch (e) { m.className = 'err'; m.textContent = e.message; }
+    const k = $('#k_ai').value.trim(), m = $('#kMsg'), say = (c, x) => { m.className = c; m.textContent = x; }; S.keys.ai = k || undefined; delete S.keys.model; delete S.keys.from; if (!await kv.set('keys', S.keys)) return notSaved('The key isn\'t saved.'); if (!k) return say('', 'Key removed.');
+    /* the key first, then the AI, so a busy AI never looks like a bad key */
+    say('', 'Checking the key'); const c = await checkKey(); if (c === 'bad') return say('err', 'Google didn\'t accept this key. Copy the whole key and paste it again.'); if (c === 'net') return say('err', 'Can\'t reach Google. Check your internet connection.');
+    if (c === 'ok') say('', 'The key is good. Trying the AI'); const best = aiName(BEST_AI);
+    try { const a = await askAI(OK_ASK[0], '', null, OK_ASK[1], { wait: { quick: 5000, use: 12000, all: 40000 } }); say('ok', a.by === BEST_AI ? `It works. You're using ${best}.` : `It works. ${best} is ${a.why === 'limit' ? 'used up for now' : 'slow right now'}, so ${aiName(a.by)} is filling in.`); }
+    catch (e) { const bad = e.message === AI_SAY.key; say(bad || c !== 'ok' ? 'err' : '', bad ? 'Google didn\'t accept this key. Copy the whole key and paste it again.' : c === 'ok' ? 'Your key is good, but Google\'s free AI is too busy right now. Try again in a few minutes.' : e.message); }
   },
   async usdakey() { S.keys.usda = $('#k_usda').value.trim() || undefined; await kv.set('keys', S.keys); toast(S.keys.usda ? 'USDA key saved.' : 'Using the shared demo key.'); }
 };
@@ -2754,7 +2816,8 @@ async function runTest() {
   add(['wait', 'Camera', 'Tap Allow if it asks']); try { const s = await openCamera(), t = s.getVideoTracks()[0].getSettings(); s.getTracks().forEach(x => x.stop()); swap(['ok', 'Camera', `Works${t.width ? `, ${t.width} x ${t.height}` : ''}`]); } catch (e) { swap(['bad', 'Camera', camWhy(e)]); }
   add(['wait', 'Open Food Facts', 'Looking up a box of Cheerios']); try { const r = await askOFF(CODE); swap(r.state === 'found' ? ['ok', 'Open Food Facts', `Answered: ${fmt((nutrientsFor(r.food, 1, 'serving') || r.food.n).kcal, '')} calories a serving`] : ['bad', 'Open Food Facts', `Answered, but without the food (${r.why || r.state})`]); } catch (e) { swap(['bad', 'Open Food Facts', 'Can\'t reach it. Check your internet connection.']); }
   add(['wait', 'USDA', 'Looking up the same box']); try { const r = await askUSDA(CODE); swap(r.state === 'found' ? ['ok', 'USDA', `Found ${r.food.name}`] : r.state === 'limit' ? ['info', 'USDA', 'Reached it, but the shared lookups are used up for now'] : r.state === 'none' ? ['info', 'USDA', 'Reached it. It doesn\'t list this box.'] : ['bad', 'USDA', `Didn\'t answer (${r.why})`]); } catch (e) { swap(['bad', 'USDA', 'Can\'t reach it. Check your internet connection.']); }
-  add(S.keys.ai ? ['ok', 'AI', 'Key saved'] : ['info', 'AI', 'Not set up yet. Everything else works without it.']);
+  if (!S.keys.ai) add(['info', 'AI', 'Not set up yet. Everything else works without it.']);
+  else { add(['wait', 'AI', 'Checking your key']); const k = await checkKey(); swap(k === 'ok' ? ['ok', 'AI', 'Google accepts your key'] : k === 'bad' ? ['bad', 'AI', 'Google doesn\'t accept your key. Copy it again and paste it in Settings.'] : ['info', 'AI', 'Couldn\'t check your key right now. Try again in a minute.']); }
   if (S.p === me && S.view === 'test') { me.running = false; me.done = true; const y = scrollY; draw(); scrollTo(0, y); }
 }
 
@@ -2828,7 +2891,7 @@ V.study = () => {
   ${x.papers.length ? `<div class="meal"><h2>Read the research</h2></div><ul class="list">${x.papers.map(link).join('')}</ul>` : ''}
   ${x.search ? `<ul class="list">${link(['Search every study on it', 'PubMed, the U.S. government\'s library of medical research', x.search])}</ul>` : ''}`;
 };
-V.ingr = () => top_('Ingredients') + `<form class="panel stack" data-s="ingr"><label class="f" for="ing_t">Type or paste the ingredient list<textarea id="ing_t" rows="9" autocomplete="off" placeholder="Enriched flour, water, sugar">${esc((S.p.host.food.q || {}).ing || '')}</textarea></label><p class="hint">Quick way on iPhone: tap in the box, pick AutoFill, then Scan Text, and point the camera at the list.</p><button class="btn">Check these ingredients</button></form>`;
+V.ingr = () => top_('Ingredients') + (S.keys.ai ? `<div class="panel stack"><p><b>Fastest way:</b> take a photo of the list and the app fills it in.</p>${ingrBtn('Take a photo of the list', '')}</div>` : '') + `<form class="panel stack" data-s="ingr"><label class="f" for="ing_t">Type or paste the ingredient list<textarea id="ing_t" rows="9" autocomplete="off" placeholder="Enriched flour, water, sugar">${esc((S.p.host.food.q || {}).ing || '')}</textarea></label><p class="hint">Quick way on iPhone: tap in the box, pick AutoFill, then Scan Text, and point the camera at the list.</p><button class="btn">Check these ingredients</button></form>`;
 /* Foods saved before this version get their score the first time they're opened */
 After.confirm = async () => {
   const p = S.p, f = p.food; if (f.q || p.alt || p.itemIndex !== undefined || !f.code || p.asked || !['off', 'usdab', 'label'].includes(f.src)) return;
@@ -2843,8 +2906,9 @@ Object.assign(A, {
   allAdds() { S.p.all = true; redraw(); },
   ingr() { go('ingr', { host: S.p.host }); }
 });
+const keepIngr = (h, t) => { const f = h.food; return keepQ(h, { no: '', fruit: null, ...(f.q || kindFromWords(f.name, '', f.ref.unit, t)), ing: t, tags: [], src: 'you', year: undefined }); };
 F.ingr = async () => {
-  const h = S.p.host, f = h.food, t = cutText($('#ing_t').value); await keepQ(h, { no: '', fruit: null, ...(f.q || kindFromWords(f.name, '', f.ref.unit, t)), ing: t, tags: [], src: 'you', year: undefined }); goBack(); if (t) { const n = readAdditives(t).length; toast(n ? `Found ${count(n, 'additive')}.` : 'No additives found in that list.'); }
+  const t = cutText($('#ing_t').value); await keepIngr(S.p.host, t); goBack(); if (t) { const n = readAdditives(t).length; toast(n ? `Found ${count(n, 'additive')}.` : 'No additives found in that list.'); }
 };
 
 /* ----- repeat a meal ----- */
@@ -2939,6 +3003,162 @@ Object.assign(A, {
     toast(`Goal is now ${fmt(c.to, '')} calories.`, 'Undo', async () => { await setGoal(old); S.check = was; await kv.set('check', was); if (['check', 'today', 'goals'].includes(S.view)) draw(); });
   },
   async keepGoal() { S.check = { day: dayKey() }; await kv.set('check', S.check); goBack(); toast('Kept your goal. It checks again in a week.'); }
+});
+
+/* ================= 14c. New in 2.4: one photo of the label fills in the food ================= */
+/* Two AIs read the label on their own. The quick one copies everything, ingredients too. The careful one copies only the numbers.
+   Then the app compares the two, checks the percents printed on the label, and checks that the calories add up. */
+const PCT = { fat: 'fat', sat: 'saturated_fat', chol: 'cholesterol', sodium: 'sodium', carbs: 'carbs', fiber: 'fiber', added: 'added_sugars', vitD: 'vitamin_d', calcium: 'calcium', iron: 'iron', potassium: 'potassium' };
+const strN = { type: 'STRING', nullable: true };
+const SNAP_SCHEMA = { type: 'OBJECT', required: ['readable'], properties: { ...LABEL_SCHEMA.properties, what_it_is: strN, percents: { type: 'OBJECT', nullable: true, properties: Object.fromEntries(Object.values(PCT).map(k => [k, numT])) }, ingredients: strN } };
+const SNAP_ASK = `${LABEL_ASK}
+- what_it_is is a short plain name for the food, such as "Frozen garlic bread". Work it out from anything in the picture. Null if you can't tell.
+- percents are the % Daily Value numbers printed on the label. Copy them. Never work them out.
+- ingredients is the whole ingredient list as printed, in order, without the word "Ingredients" and without "Contains" or "May contain" lines. Null when there's no ingredient list in the picture.
+- Fill in name, brand, what_it_is and ingredients even when readable is false.`;
+const INGR_SCHEMA = { type: 'OBJECT', required: ['found'], properties: { found: { type: 'BOOLEAN' }, ingredients: strN } };
+const INGR_ASK = `Copy the ingredient list in this picture exactly as printed, in order.
+Rules:
+- Leave out the word "Ingredients" and any "Contains" or "May contain" line.
+- found is false when there's no ingredient list in the picture or you can't read it. Never guess.
+- Write the JSON on one line, with no extra spaces.`;
+/* two separate lists, so the same AI never reads one label twice */
+const READ_ALL = [QUICK_AI, 'gemini-3.1-flash-lite', 'gemini-4-hydrogen', 'gemini-flash-latest'], READ_NUMS = [BEST_AI, 'gemini-3.6-flash', 'gemini-helium'];
+/* how long to wait for the second reading once the first is in, and for both */
+const SNAP_WAIT = { second: 15000, blank: 8000, all: 75000 };
+
+/* ----- what one AI read ----- */
+function readSnap(j) {
+  const r = readLabel(j), q = j.percents || {}, pct = {}; for (const k in PCT) pct[k] = aiNum(q[PCT[k]]);
+  return { ...(r || { serv: '', amt: null, unit: 'g', n: {} }), blank: !r, name: tidy(j.name || ''), brand: tidy(j.brand || ''), guess: tidy(j.what_it_is || ''), ing: cutText(j.ingredients), pct };
+}
+/* The percent printed next to a number has to fit it, which catches a misread digit. True, false, or null when there's nothing to check.
+   Labels round both numbers, so the check allows exactly that much. Vitamins get a little more, because companies round those less strictly. */
+function fitsPct(k, v, pct) {
+  const p = pct && pct[k]; if (!has(p) || !has(v) || !NK[k].dv) return null;
+  const vit = NK[k].g === 'vit', half = vit ? (p < 10 ? 1 : p < 50 ? 2.5 : 5) : .5;
+  const step = k === 'fat' || k === 'sat' ? (v && v < 5 ? .25 : .5) : k === 'sodium' ? (v <= 140 ? 2.5 : 5) : k === 'chol' ? 2.5 : k === 'calcium' || k === 'potassium' ? 5 : k === 'iron' || k === 'vitD' ? (Number.isInteger(v) ? .5 : .05) : .5;
+  return Math.abs(v / NK[k].dv * 100 - p) <= half + step / NK[k].dv * 100 + (vit ? .6 : .1);
+}
+function pctCheck(n, pct) {
+  let seen = 0; const off = []; for (const k in PCT) { const f = fitsPct(k, n[k], pct); if (f === null) continue; seen++; if (!f) off.push(k); }
+  /* most of them off means the label uses other daily amounts, like food for toddlers does */
+  return { seen, off: off.length > 2 ? [] : off, other: off.length > 2 };
+}
+/* Two readings of one label, put together. Where they differ, the label settles it if it can: first with its percents, then with its calories.
+   Whatever is left is his to pick. The careful reading stands until he does. When nearly everything differs, one AI read the wrong column
+   (per container, or as prepared), so he picks a whole reading by its calories. */
+function joinReads(a, b) {
+  const word = k => (b && b[k]) || (a && a[k]) || '', out = { name: word('name'), brand: word('brand'), guess: word('guess'), ing: word('ing'), pct: (a && a.pct) || {}, clash: [], two: false };
+  const A = a && !a.blank ? a : null, B = b && !b.blank ? b : null, x = B || A;
+  if (!x) return { ...out, blank: true, serv: '', amt: null, unit: 'g', n: {} };
+  if (!A || !B) return { ...out, serv: x.serv, amt: x.amt, unit: x.unit, n: x.n };
+  const n = {}, clash = [], apart = LABEL_KEYS.filter(k => has(A.n[k]) && has(B.n[k]) && Math.abs(A.n[k] - B.n[k]) > .05).length, top = s => (String(s).match(/^[\d./ ]+/) || [''])[0].trim();
+  if (apart > 3) return { ...out, two: true, serv: B.serv, amt: B.amt, unit: B.unit, n: B.n, ...(Math.abs(A.n.kcal - B.n.kcal) > .05 ? { clash: [{ k: 'all', v: [B, A] }] } : { blurry: true }) };
+  for (const k of LABEL_KEYS) {
+    const p = A.n[k], q = B.n[k]; if (!has(p) && !has(q)) continue; n[k] = has(q) ? q : p;
+    if (!has(p) || !has(q) || Math.abs(p - q) < .051) continue;
+    const fp = fitsPct(k, p, out.pct), fq = fitsPct(k, q, out.pct); if (fp && fq === false) n[k] = p; else if (!(fq && fp === false)) clash.push({ k, v: [q, p] });
+  }
+  const four = clash.filter(c => ['kcal', 'fat', 'carbs', 'protein'].includes(c.k));
+  if (four.length === 1) { const c = four[0], ok = c.v.map(v => calorieCheck({ ...n, [c.k]: v }).ok); if (ok[0] !== ok[1]) { n[c.k] = c.v[ok[0] ? 0 : 1]; clash.splice(clash.indexOf(c), 1); } }
+  const amt = has(B.amt) ? B.amt : A.amt, unit = has(B.amt) ? B.unit : A.unit;
+  if (has(A.amt) && has(B.amt) && Math.abs(A.amt - B.amt) > .051) clash.push({ k: 'amt', v: [B.amt, A.amt] });
+  if (A.serv && B.serv && top(A.serv) !== top(B.serv)) clash.push({ k: 'serv', v: [B.serv, A.serv] });
+  return { ...out, two: true, serv: B.serv || A.serv, amt, unit, n, clash };
+}
+/* Both AIs start at the same time. p is the screen that's waiting. */
+function readTwice(img, p) {
+  if (!S.keys.ai) return Promise.reject(new AIError('Add your free AI key in Settings first.'));
+  const c = new AbortController(), wait = { ...SNAP_WAIT }; let a = null, b = null, over = false, t1, t2;
+  return new Promise((done, fail) => {
+    const end = k => {
+      if (over) return; over = true; clearTimeout(t1); clearTimeout(t2); c.abort(); const A = a && a.j ? readSnap(a.j) : null, B = b && b.j ? readSnap(b.j) : null;
+      if (A || B) done(joinReads(A, B)); else fail(new AIError(AI_SAY[typeof k === 'string' ? k : aiWhy([a, b].filter(Boolean).map(x => x.why))]));
+    };
+    const step = () => {
+      if (over) return; const bad = [a, b].find(x => x && x.why === 'key'); if (bad) return end('key'); if (a && b) return end();
+      const first = [a, b].find(x => x && x.j); if (!first) return;
+      const blank = readSnap(first.j).blank; if (!blank) setWait(p, 'Checking it with a second AI', () => end(), 'Show it now'); t1 = setTimeout(end, blank ? wait.blank : wait.second);
+    };
+    p.stop = () => end('odd'); t2 = setTimeout(end, wait.all);
+    askEach(READ_ALL, aiParts(SNAP_ASK, '', img), SNAP_SCHEMA, { signal: c.signal }).then(r => { a = r; step(); });
+    askEach(READ_NUMS, aiParts(LABEL_ASK, '', img), LABEL_SCHEMA, { signal: c.signal }).then(r => { b = r; step(); });
+  });
+}
+
+/* ----- the screens ----- */
+/* the camera opens right away, unless "pick" asks for the choice between camera and photos */
+const snapBtn = (text, cls = '', pick) => `<label class="btn ${cls}" for="snapShot">${ICON.camera}${text}</label><input class="sr" id="snapShot" type="file" accept="image/*"${pick ? '' : ' capture="environment"'} data-c="snapShot">`;
+V.snap = () => {
+  const p = S.p;
+  return top_('Photo of the label') + `<div class="panel stack">${p.img ? `<img class="shot" alt="Your photo" src="${p.img.url}">` : ''}${p.busy ? `<div class="center">${waitHTML(p)}</div>` : `<p class="${p.half ? 'ok' : 'err'}" role="alert">${esc(p.err)}</p>${snapBtn(p.half ? 'Take the next photo' : 'Take another photo')}<label class="btn alt" for="snapPick">Choose one from your photos</label><input class="sr" id="snapPick" type="file" accept="image/*" data-c="snapShot"><button class="more" data-a="snapType">Type it in instead</button>`}</div>`;
+};
+/* The numbers two AIs read differently. One tap on the right one fixes it. */
+const clashName = k => k === 'amt' ? 'Weight of one serving' : k === 'serv' ? 'Serving size' : NK[k].name;
+const clashSay = (c, v, p) => c.k === 'all' ? `<span>${fmt(v.n.kcal, '')} calories${v.serv ? `<small>${esc(v.serv)}</small>` : ''}</span>` : c.k === 'serv' ? esc(v) : withUnit(v, c.k === 'amt' ? p.food.serv.unit : NK[c.k].u || 'calories');
+const clashHTML = p => (p.clash || []).map(c => `<div class="clash"><p>${c.k === 'all' ? '<b>This label has two sets of numbers.</b> What does the package say for one serving?' : `<b>${clashName(c.k)}:</b> which one is on the package?`}</p><div class="btns">${c.v.map((v, i) => `<button class="btn alt sm" data-a="clash" data-k="${c.k}" data-n="${i}">${clashSay(c, v, p)}</button>`).join('')}</div></div>`).join('');
+const shotHTML = p => p.shot ? `<button class="more" data-a="seeShot" aria-expanded="${!!p.see}">${p.see ? 'Hide your photo' : 'Compare with your photo'}${ICON.down}</button>${p.see ? `<img class="shot tall" alt="Your photo of the label" src="${p.shot}">` : ''}` : '';
+/* No ingredient list yet: one photo adds it */
+const ingrBtn = (text, cls) => `<label class="btn ${cls}" for="ingShot">${ICON.camera}${text}</label><input class="sr" id="ingShot" type="file" accept="image/*" capture="environment" data-c="ingrShot"><p id="ingMsg" aria-live="polite"></p>`;
+const needIngr = f => !!(S.keys.ai && f.code && f.q && !f.q.ing && !(f.q.tags || []).length);
+const ingrAsk = f => needIngr(f) ? `<div class="panel stack"><p>Want its additives checked? Take a photo of the ingredients.</p>${ingrBtn('Photo of the ingredients', 'alt sm')}</div>` : '';
+
+/* ----- from the photo to a food ----- */
+/* Where the photo was taken from decides what it fills in */
+function snapFrom() {
+  const p = S.p, v = S.view; if (v === 'snap') return p;
+  if (v === 'confirm') return { form: { title: 'Fix the numbers', code: p.food.code, base: p.guessed ? null : p.food, back: 'confirm', ctx: p }, got: { ...(p.guessed ? { guess: p.food.name } : { name: p.food.name, brand: p.food.brand || '' }), ing: p.shot && p.food.q ? p.food.q.ing : '' } };
+  if (v === 'label') { const { draft, filled, warned, ing, ...form } = p, d = readLabelForm().d; return { form, got: { name: d.name, brand: d.brand, ing } }; }
+  return { form: { code: p.code }, got: { name: p.name || '', brand: p.brand || '' } };
+}
+const snapChecks = (r, f, named) => {
+  const p = pctCheck(f.n, r.pct), off = p.off.filter(k => !r.clash.some(c => c.k === k)), nm = l => joinWords(l.map((k, i) => i ? clashName(k).toLowerCase() : clashName(k)));
+  return [r.clash.length ? ['bad', 'The two AIs read something differently. Tap what\'s on the package.'] : r.two ? ['ok', 'Two AIs read the same numbers'] : ['info', 'Only one AI could read it, so compare it with the package'],
+    ...(off.length ? [['bad', `${nm(off)} ${off.length > 1 ? 'don\'t' : 'doesn\'t'} fit the percent printed on the label. Check ${off.length > 1 ? 'them' : 'it'}.`]] : p.seen > 2 && !p.other ? [['ok', 'The percents on the label match']] : []),
+    mathLine(f), ...(named ? [] : [['info', 'The name isn\'t in the photo, so this one is a guess']]), ['info', 'Last check is you: does this match the package?']];
+};
+function snapDone(p, r) {
+  const g = p.got; for (const k of ['name', 'brand', 'guess']) g[k] = g[k] || r[k]; g.ing = r.ing || g.ing || ''; p.half = false;
+  if (r.blank) {
+    /* a photo of the front or of the ingredients isn't wasted. What it showed is kept for the next one. */
+    const got = [r.name && `the name, ${r.name}`, r.ing && 'the ingredients'].filter(Boolean); p.half = !!got.length;
+    p.err = got.length ? `Got ${joinWords(got)}. Now take one of the Nutrition Facts.` : 'Couldn\'t find the Nutrition Facts in that photo. Get the whole label in, hold it flat, and use good light.'; return draw();
+  }
+  const d = { name: g.name || g.guess || 'Food from a label', brand: g.brand || '', serv: r.serv, amt: has(r.amt) ? r.amt : '', unit: r.unit, n: r.n };
+  if (r.blurry || r.clash.length > 3) { p.draft = d; p.err = 'That photo isn\'t clear enough. Two AIs read different numbers. Get closer, hold it flat, and use good light.'; return draw(); }
+  const f = foodFrom(d, p.form.code, p.form.base, g.ing), more = { checks: snapChecks(r, f, !!g.name), clash: r.clash, pct: r.pct, shot: p.img.url, guessed: !g.name, see: false };
+  if (!p.form.ctx) return openFood(f, more, { replace: true });
+  const x = p.form.ctx, keep = unitsFor(f).some(u => u[0] === x.unit) ? { amt: x.amt || 1, unit: x.unit } : defaultAmount(f); S.back.pop(); go('confirm', { ...x, food: f, ...keep, alt: null, changed: true, saving: false, ...more }, { replace: true });
+}
+C.snapShot = async b => {
+  const file = b.files[0]; b.value = ''; if (!file) return; const on = S.view, was = S.p, p = snapFrom(); let img;
+  try { img = await photoForAI(file, 1800); } catch (e) { return toast('Couldn\'t open that picture. Try another one.'); }
+  if (S.p !== was) return; Object.assign(p, { img, busy: true, left: false, err: '', say: 'Reading the label', quick: null, draft: null });
+  if (on === 'snap') draw(); else go('snap', p, { replace: on === 'label' });
+  let r = null, err = ''; try { r = await readTwice(img.data, p); } catch (e) { if (!(e instanceof AIError)) console.error(e); err = e instanceof AIError ? e.message : 'Something went wrong. Try again.'; }
+  p.busy = false; p.quick = null; if (p.left || S.p !== p) return; if (r) return snapDone(p, r); p.half = false; p.err = err; draw();
+};
+/* One photo of the ingredient list fills it in and checks it */
+C.ingrShot = async b => {
+  const file = b.files[0]; b.value = ''; if (!file) return; const p = S.p, on = S.view, host = on === 'ingr' ? p.host : p; if (p.reading) return; p.reading = true;
+  const say = (c, h) => { const m = $('#ingMsg'); if (S.p === p && m) { m.className = c; m.innerHTML = h; } }; say('', '<span class="spin"></span>Reading the ingredients'); let r = null;
+  try { const img = await photoForAI(file, 1800); r = await askEach([...READ_ALL, ...READ_NUMS], aiParts(INGR_ASK, '', img.data), INGR_SCHEMA); } catch (e) { }
+  p.reading = false; const t = r && r.j && r.j.found !== false ? cutText(r.j.ingredients) : '';
+  if (!t) return say('err', esc(!r ? 'Couldn\'t open that picture. Try another one.' : r.j ? 'Couldn\'t find an ingredient list in that photo. Get the whole list in, hold it flat, and use good light.' : AI_SAY[r.why]));
+  await keepIngr(host, t); if (S.p !== p) return; if (on === 'ingr') goBack(); else redraw(); const n = readAdditives(t).length; toast(n ? `Got the ingredients. Found ${count(n, 'additive')}.` : 'Got the ingredients. No additives found.');
+};
+Object.assign(A, {
+  /* use the answer that's already in */
+  quick() { const f = S.p.quick; if (f) { S.p.quick = null; f(); } },
+  seeShot() { S.p.see = !S.p.see; redraw(); },
+  snapType() { const p = S.p, g = p.got; go('label', { ...p.form, draft: p.draft || blankDraft({ name: g.name || g.guess || '', brand: g.brand || '' }), filled: !!p.draft, ing: g.ing }, { replace: true }); },
+  clash(b) {
+    const p = S.p, k = b.dataset.k, c = p.clash.find(x => x.k === k); if (!c) return; const v = c.v[+b.dataset.n], f = { ...p.food, n: { ...p.food.n }, serv: { ...p.food.serv } };
+    if (k === 'all') { const a = has(v.amt) && v.amt > 0 ? v.amt : null; Object.assign(f, { n: v.n, ref: a ? { amt: a, unit: v.unit } : { amt: 1, unit: 'serving' }, serv: { label: v.serv || '1 serving', amt: a, unit: v.unit } }); if (!unitsFor(f).some(u => u[0] === p.unit)) Object.assign(p, defaultAmount(f)); }
+    else if (k === 'amt') { f.serv.amt = v; if (f.ref.unit !== 'serving') f.ref = { ...f.ref, amt: v }; } else if (k === 'serv') f.serv.label = v; else f.n[k] = v;
+    p.food = f; p.clash = p.clash.filter(x => x !== c); p.checks = snapChecks({ two: true, clash: p.clash, pct: p.pct }, f, !p.guessed); if (!p.clash.length) p.checks[0] = ['ok', 'You matched it to the package']; redraw();
+  }
 });
 
 /* ================= 12. Lifts =================
