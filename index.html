@@ -395,16 +395,34 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 .chip.flat{background:var(--tint);color:var(--tint-ink)}
 
 /* ---------- bottom bar ---------- */
-#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 12px max(10px,env(safe-area-inset-bottom) - 8px);pointer-events:none;transition:transform .42s var(--ease),opacity .25s,visibility .42s}
+/* Two tabs, the Scan and Add food capsule, two tabs. --cap is the middle's width, so the highlight can work out where each tab is. */
+#bar{--cap:clamp(122px,39.5vw,186px);--in:6px;position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 12px max(10px,env(safe-area-inset-bottom) - 8px);pointer-events:none;transition:transform .42s var(--ease),opacity .25s,visibility .42s}
 #bar[hidden]{display:block!important;visibility:hidden;opacity:0;transform:translateY(70px)}
-#bar div{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:500px;margin:0 auto;padding:6px;border-radius:36px;pointer-events:auto;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 18px 40px -14px var(--sh),0 3px 12px var(--sh2),inset 0 0 0 1px var(--edge),inset 0 1px 0 rgba(255,255,255,.35)}
-#bar .thumb{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:30px;background:var(--tint);transform:translateX(calc(100%*var(--i,0)));transition:transform .45s var(--ease),opacity .25s}
-#bar button{position:relative;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12.5px;font-weight:600;color:var(--soft);transition:color .25s,transform .25s var(--spring);text-align:center}
+#bar>div{position:relative;container-type:inline-size;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) var(--cap) repeat(2,minmax(0,1fr));max-width:500px;margin:0 auto;padding:var(--in);border-radius:36px;pointer-events:auto;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 18px 40px -14px var(--sh),0 3px 12px var(--sh2),inset 0 0 0 1px var(--edge),inset 0 1px 0 rgba(255,255,255,.35)}
+/* --i counts the slots from the left: 0 and 1, the capsule is 2, then 3 and 4. --tab is one tab's width, from the bar's own width (cqw),
+   because Safari rounds a percentage in a transform and the highlight would drift away from the last tabs. */
+#bar .thumb{--tab:((100cqw - var(--cap))/4);position:absolute;top:var(--in);bottom:var(--in);left:var(--in);width:calc(var(--tab));border-radius:30px;background:var(--tint);transform:translateX(calc(var(--i,0)*var(--tab) + clamp(0,(var(--i,0) - 1)/2,1)*(var(--cap) - var(--tab))));transition:transform .45s var(--ease),opacity .25s}
+#bar button{position:relative;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12.5px;font-weight:600;color:var(--soft);transition:color .25s,transform .25s var(--spring);text-align:center;white-space:nowrap}
 #bar button:active{transform:scale(.92)}
-#bar svg{width:25px;height:25px}
+#bar svg{display:block;width:25px;height:25px}
 #bar button[aria-current=page]{color:var(--tint-ink)}
-#bar .scan{justify-self:center;width:58px;height:58px;min-height:58px;margin:-1px 0;border-radius:50%;background:linear-gradient(rgba(255,255,255,.13),transparent) var(--btn);color:#fff;font-size:0;gap:0;box-shadow:0 12px 22px -10px var(--t2)}
-#bar .scan svg{width:29px;height:29px}
+/* lies on top of the highlight, which slips under it on the way from one side to the other */
+#bar .capsule{position:relative;display:flex;margin:0 4px;border-radius:30px;background:linear-gradient(rgba(255,255,255,.13),transparent) var(--btn);box-shadow:0 12px 22px -10px var(--t2)}
+#bar .capsule>i{flex:none;width:1px;margin:15px 0;background:rgba(255,255,255,.3);transition:opacity .25s}
+#bar .capsule button{z-index:0;flex:7 1 0;color:#fff}
+#bar .capsule .scan{flex-grow:6}
+/* on the Add food screen its half turns light, like the picked choice on a dark card */
+#bar .capsule button::before{content:"";position:absolute;inset:3px 3px 3px 0;z-index:-1;border-radius:12px 27px 27px 12px;background:var(--bone);opacity:0;transition:opacity .25s}
+#bar .capsule button[aria-current=page]{color:oklch(.32 calc(.06*var(--k)) var(--h))}
+#bar .capsule button[aria-current=page]::before{opacity:1}
+#bar .capsule>i:has(+[aria-current]){opacity:0}
+/* the drop on the Water tab is a gauge */
+#bar .tabdrop{position:relative;display:block;width:25px;height:25px}
+#bar .tabdrop i{position:absolute;left:0;right:0;bottom:0;height:0;overflow:hidden;color:var(--brand);transition:height .9s var(--ease)}
+#bar .tabdrop i svg{position:absolute;left:0;bottom:0}
+#bar [aria-current=page]>.tabdrop i{color:inherit}
+@media (max-width:389px){#bar button{font-size:12px}#bar .capsule{border-radius:24px}#bar .capsule button::before{border-radius:12px 21px 21px 12px}}
+@media (max-width:359px){#bar{--cap:121px;--in:5px;padding-left:6px;padding-right:6px}#bar button{font-size:11.5px}#bar .capsule{margin:0 2px;border-radius:20px}#bar .capsule button::before{border-radius:10px 17px 17px 10px}}
 
 /* ---------- toast ---------- */
 #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));width:max-content;max-width:min(520px,calc(100% - 32px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:9;padding:14px 20px;border-radius:22px;background:var(--pop);color:#fff;font-weight:600;font-size:16px;line-height:1.35;box-shadow:0 20px 44px -16px rgba(0,0,0,.5);animation:rise .5s var(--spring)}
@@ -560,6 +578,135 @@ a.item .nm{font-size:16px;font-weight:600;line-height:1.35}
 .bars .bv.on{fill:var(--ink);font-weight:700}
 @media (max-width:399px){.spark{display:none}}
 @media (max-width:359px){.top h1{font-size:26px}.pairb{gap:5px}.pairb .rnd{width:44px;height:44px}.calm svg{width:33px;height:33px}}
+
+/* ---------- steps (2.5) ---------- */
+.sbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:16px -6px -6px}
+.sbars button{display:grid;justify-items:center;gap:5px;padding:5px 0;border-radius:14px;transition:transform .25s var(--spring)}
+.sbars button:active{transform:scale(.95)}
+.sbars button:disabled{opacity:.5;transform:none}
+.sbars button[aria-current]{background:rgba(255,255,255,.15)}
+.sbars .v{min-height:17px;font-size:12.5px;font-weight:650;line-height:17px;font-variant-numeric:tabular-nums}
+.sbars .b{display:flex;align-items:flex-end;width:min(30px,76%);height:74px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
+.sbars .b i{display:block;width:100%;border-radius:9px;background:var(--bone);transition:height .6s var(--ease)}
+.sbars .d{font-size:13px;font-weight:600;color:rgba(255,255,255,.84)}
+.sbars button[aria-current] .d{color:#fff;font-weight:700}
+.calh+.cal{margin-top:2px}
+.hero .cal .sub{color:rgba(255,255,255,.84)}
+.strows{margin-top:12px}
+.strow{display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1px solid var(--line)}
+.strow label{flex:1;min-width:0}
+.strow label b{display:block;font-weight:650}
+.strow label .quiet{display:block;font-size:14.5px}
+.strow input[type=text]{flex:none;width:132px;margin:0;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.strow.own{margin-top:10px;border-top:0;padding-bottom:0}
+.fillw{margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}
+.picks{display:grid;gap:8px;margin-top:10px}
+.picks button{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:11px 15px;text-align:left;border-radius:20px;background:var(--sunk);box-shadow:inset 0 0 0 1.500px transparent;transition:box-shadow .2s}
+.picks button>i{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--soft)}
+.picks button[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--brand)}
+.picks button[aria-checked=true]>i{box-shadow:inset 0 0 0 7px var(--brand)}
+.picks b{display:block;font-weight:650}
+.picks .quiet{display:block;font-size:14.5px;line-height:1.35}
+.goalp>.btn{margin-top:14px}
+.why{margin:10px 0 0;padding-left:20px;list-style:disc}
+.why li+li{margin-top:10px}
+.trio.plain{gap:12px}
+.gapb{margin-bottom:16px}
+@media (max-width:359px){.cal strong{font-size:46px}.strow input[type=text]{width:112px}.trio.plain b{font-size:19px}}
+/* ---------- water (2.6) ---------- */
+/* Styles go by class, not id, because a screen that's sliding away loses its ids */
+/* water is blue, whatever color the app is */
+.water{--w1:oklch(.89 .072 212);--w2:oklch(.73 .1 212);--wi:oklch(.27 .052 212);padding-bottom:18px}
+/* the marks on the left would push the jug off the middle */
+.jugw{position:relative;width:fit-content;margin:0 auto;transform:translateX(-13.1%);font-family:var(--font)}
+.jug{display:block;border-radius:40px;transition:transform .3s var(--spring)}
+.jug:active{transform:scale(.985)}
+.jugp{display:block;height:clamp(204px,25.500vh,246px);aspect-ratio:244/280;overflow:visible;will-change:transform;font-family:var(--font);font-variant-numeric:tabular-nums}
+.jugp .glass{fill:#fff;opacity:.08}
+.jugp .rim,.jugp .shine{fill:none;stroke:#fff;stroke-opacity:.74;stroke-width:3.500;stroke-linecap:round;stroke-linejoin:round}
+.jugp .back{stroke-opacity:.45}.jugp .shine{stroke-opacity:.3;stroke-width:5}
+.jugp .n{font-size:62px;font-weight:750;letter-spacing:-.03em;text-anchor:middle}
+.jugp .dec{font-size:34px}
+.jugp .of{font-size:17px;font-weight:600;text-anchor:middle}
+.jugp .dry{fill:#fff}.jugp .wets{fill:var(--wi)}
+.jugw .gl{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:5 4}.jugp .wets .gl{stroke:var(--wi)}
+.jugp .mk{stroke:#fff;stroke-opacity:.6;stroke-width:2}.jugw .ml,.jugw .gt{fill:#fff;font-size:15px}.jugp .ml{text-anchor:end}.goalt{position:absolute;left:100%;height:7.140%;overflow:visible;pointer-events:none}.goalt .gt{font-weight:700}
+/* the jug is smaller on a short screen, so its words are drawn bigger */
+@media (max-height:810px){.jugw .ml,.jugw .gt{font-size:16.500px}.jugp .of{font-size:18px}}
+.jugp stop{stop-color:var(--w1)}#jugG stop+stop{stop-color:var(--w2)}#jugR stop{stop-color:var(--wi)}
+.jugp .wet{stroke:#fff;stroke-opacity:.6;stroke-width:2.500}
+.jugp .far{fill:var(--w1);opacity:.16}
+.jugp .bub{fill:#fff;opacity:.6}
+.jugp .drop{fill:var(--w1)}
+.wsay{margin-top:2px;text-align:center;font-size:20px;line-height:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.tick{width:22px;height:22px;margin-right:8px;vertical-align:-4px}
+.tick circle{fill:var(--w1)}.tick path{fill:none;stroke:var(--wi);stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
+.wgal{text-align:center;text-wrap:balance}
+.cupset{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+.cupset .rnd{width:50px;height:50px;background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+.cupset .rnd:disabled{opacity:.35;transform:none}
+.cupn{flex:0 1 168px;height:58px;padding:4px 8px 0;border-radius:20px;background:rgba(255,255,255,.13);text-align:center;cursor:text}
+.cupn:focus-within{box-shadow:inset 0 0 0 2px #fff}
+.cupn span{display:block}
+.cupn .cupv{display:flex;align-items:baseline;justify-content:center;gap:5px}
+.cupn input[type=text]{width:calc(var(--n)*1ch + 2px);min-height:28px;margin:0;padding:0;border:0;background:none;color:#fff;text-align:right;font-size:23px;font-weight:700;line-height:28px;font-variant-numeric:tabular-nums}
+.cupn .cupis{min-height:19px;font-size:14px;line-height:19px;color:rgba(255,255,255,.8)}
+.cupn .err{color:#FFD0C6}
+.cupn .cupis:empty{display:none}
+.water .btn{min-height:58px;margin-top:10px;font-size:19px}.water .btn svg{width:24px;height:24px}
+/* Undo sits beside the jug, so it takes no height and nothing moves when it comes and goes. Its press area is a little bigger than it looks. */
+.undo{position:absolute;left:calc(100% + clamp(4px,3.400vw - 6px,12px));width:58px;padding:5px 0;border-radius:17px;background:rgba(255,255,255,.13);color:#fff;font-size:13.500px;font-weight:600;line-height:15px;text-align:center;animation:pop .35s var(--spring);transition:transform .25s var(--spring)}
+.undo::after{content:"";position:absolute;inset:-6px -12px -6px -4px}
+.undo:active{transform:scale(.94)}
+.undo svg{display:block;width:17px;height:17px;margin:0 auto}
+.undo span span{display:block}
+/* fast presses never select the words */
+.jug,.water .btn,.cupset .rnd,.undo{-webkit-user-select:none;user-select:none}
+.strow.first{border-top:0}
+.wtop .cal{margin-top:2px}
+.wgoals>.btn{margin-top:14px}
+.foot.doc{margin-top:12px}
+/* ---------- the Water & steps tab (2.6) ---------- */
+/* a card's name on the left, and the way to its goal and history on the right */
+.cardh{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:-8px 0 4px}
+.cardh h2{flex:none}
+.cardh .lnk{display:inline-flex;align-items:center;justify-content:flex-end;gap:2px;min-height:44px;margin-right:-4px;padding:0 4px;font-size:15px;font-weight:600;color:var(--tint-ink);white-space:nowrap}
+.cardh .lnk svg{width:18px;height:18px}
+.hero .cardh .lnk{color:#fff}
+/* steps: the count on the left, the box for today on the right, the bar and one sentence under both */
+.stepc{--bw:112px;scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) var(--bw);column-gap:14px;padding:12px 20px 11px}
+.stepc>*{grid-column:1/-1}
+.stepc .cardh{margin:-10px 0 0}
+.stepc .stnow{grid-row:2}
+.stnow .stat{display:flex;flex-direction:column;justify-content:center;min-height:56px;margin-right:calc(var(--bw) + 14px);font-size:14.5px;line-height:1.25;color:var(--soft)}
+.stnow .stat b{font-size:30px;font-weight:750;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
+.stnow .fill{margin-top:8px}
+.stnow .say{margin-top:6px;font-size:14.5px;line-height:1.33;text-wrap:balance}
+.stepc .stboxes{grid-column:2;grid-row:2;align-self:start;display:flex;gap:8px}
+.stbox{position:relative;flex:1 1 0}
+.stbox span{position:absolute;left:0;right:0;top:8px;text-align:center;font-size:13px;font-weight:600;line-height:1.2;color:var(--soft);pointer-events:none}
+.stbox input[type=text]{min-height:56px;margin:0;padding:20px 6px 4px;text-align:center;font-size:20px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.stbox input::placeholder{color:var(--tint-ink);opacity:1;font-weight:650}
+.stepc .foot{margin-top:4px;font-size:14px}
+.stepc .err{margin-top:8px;font-size:15px}
+/* yesterday's box next to today's. Where there's no room for both beside the count, they get a row of their own. */
+.stepc.late{--bw:200px}
+@media (max-width:419px){
+  .stepc.late .stat{display:block;min-height:0;margin-right:0}
+  .stepc.late .stat span{margin-left:3px}
+  .stepc.late .stboxes{grid-column:1/-1;grid-row:3;margin-top:10px}
+}
+@media (max-width:359px){.stepc{padding-left:16px;padding-right:16px}}
+/* ---------- more or less than the photo says (2.6) ---------- */
+.list li.had{flex-direction:column;align-items:stretch}
+.had .item{flex:none;padding-bottom:8px}
+.tms{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px 12px 20px}
+.tms>span{display:inline-flex;align-items:center;padding:3px;border-radius:17px;background:var(--sunk)}
+.tms>span button{display:grid;place-items:center;width:48px;height:44px;border-radius:14px;background:var(--thumb);color:var(--tint-ink);box-shadow:0 1px 3px var(--sh2),0 3px 8px -3px var(--sh);transition:transform .2s var(--spring)}
+.tms>span button:active{transform:scale(.88)}
+.tms>span svg{width:20px;height:20px}
+.tms b{min-width:60px;text-align:center;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.tms .edit{min-height:44px;padding:0 10px;font-size:16px;font-weight:650;color:var(--tint-ink)}
 </style>
 <script>/* the chosen color, before anything is drawn */
 try { const l = JSON.parse(localStorage.getItem('full-plate-look')), r = document.documentElement; if (l && ['light', 'dark'].includes(l.mode)) r.dataset.mode = l.mode; if (l && +l.h >= 0 && +l.k > 0) { r.style.setProperty('--h', +l.h); r.style.setProperty('--k', +l.k); } } catch (e) { }</script>
@@ -568,9 +715,10 @@ try { const l = JSON.parse(localStorage.getItem('full-plate-look')), r = documen
 <div id="stage"><main id="app" class="page"></main></div>
 <nav id="bar" aria-label="Main" hidden><div><i class="thumb"></i>
 <button data-a="tab" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.4"/></svg>Today</button>
+<!-- the drop is two copies: an outline, and a solid one in a box that grows from the bottom as he drinks (barWater) -->
+<button data-a="tab" data-v="track" aria-label="Water and steps"><span class="tabdrop" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.200c3.400 3.900 6.300 7.200 6.300 10.900a6.300 6.300 0 0 1-12.600 0C5.700 10.400 8.600 7.100 12 3.200z"/></svg><i><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.200c3.400 3.900 6.300 7.200 6.300 10.900a6.300 6.300 0 0 1-12.600 0C5.700 10.400 8.600 7.100 12 3.200z"/></svg></i></span>Water</button>
+<span class="capsule" role="group" aria-label="Log food"><button data-a="tab" data-v="scan" class="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 8V5.800a2.300 2.300 0 0 1 2.300-2.300H8M16 3.500h2.200a2.300 2.300 0 0 1 2.300 2.300V8M20.500 16v2.200a2.300 2.300 0 0 1-2.300 2.300H16M8 20.500H5.800a2.300 2.300 0 0 1-2.300-2.300V16M8 8.800v6.400M12 8.800v6.400M16 8.800v6.400"/></svg>Scan</button><i></i><button data-a="tab" data-v="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.800v14.400M4.800 12h14.400"/></svg>Add food</button></span>
 <button data-a="tab" data-v="lifts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 12h19.600M7 6.500v11M17 6.500v11M4.300 9v6M19.700 9v6"/></svg>Lifts</button>
-<button data-a="tab" data-v="scan" class="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 8V5.800a2.300 2.300 0 0 1 2.300-2.300H8M16 3.500h2.200a2.300 2.300 0 0 1 2.300 2.300V8M20.500 16v2.200a2.300 2.300 0 0 1-2.300 2.300H16M8 20.500H5.800a2.300 2.300 0 0 1-2.300-2.300V16M8 8.800v6.400M12 8.800v6.400M16 8.800v6.400"/></svg>Scan</button>
-<button data-a="tab" data-v="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.800v14.400M4.800 12h14.400"/></svg>Add food</button>
 <button data-a="tab" data-v="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 4.800h11.200l-2.300 3.700 2.300 3.700H6"/></svg>Goals</button>
 </div></nav>
 <div id="toast" role="status" hidden></div>
@@ -806,7 +954,7 @@ const DB = {
   del: (s, k) => DB.write(s, t => t.objectStore(s).delete(k))
 };
 
-const S = { lifts: [], plan: null, gear: null, aims: {}, log: [], foods: [], weights: [], profile: null, goal: null, goalLog: [], keys: {}, days: {}, check: null, backed: null, day: dayKey(), view: 'today', p: {}, back: [], moved: 0 };
+const S = { lifts: [], plan: null, gear: null, aims: {}, log: [], foods: [], weights: [], profile: null, goal: null, goalLog: [], keys: {}, days: {}, steps: {}, stepGoals: [], water: {}, waterGoals: [], cup: null, check: null, backed: null, day: dayKey(), view: 'today', p: {}, back: [], moved: 0 };
 const kv = {
   get: () => DB.all('kv').then(a => Object.fromEntries(a.map(x => [x.k, x.v]))),
   set: (k, v) => DB.put('kv', { k, v })
@@ -816,7 +964,7 @@ async function loadAll() {
   try {
     const [log, foods, weights, k, lifts] = await Promise.all([DB.all('log'), DB.all('foods'), DB.all('weights'), kv.get(), DB.all('lifts')]);
     S.lifts = lifts; S.plan = k.plan || null; S.gear = k.gear || null; S.aims = k.aims || {}; S.log = log; S.foods = foods; S.weights = weights.sort((a, b) => a.day < b.day ? -1 : 1);
-    S.profile = k.profile || null; S.goal = k.goal || null; S.goalLog = k.goalLog || (k.goal ? [{ from: '2000-01-01', g: k.goal }] : []); S.keys = k.keys || {}; S.days = k.days || {}; S.pending = k.pending || null; S.look = k.look || S.look; S.check = k.check || null; S.backed = okDay(k.backed) ? k.backed : null;
+    S.profile = k.profile || null; S.goal = k.goal || null; S.goalLog = k.goalLog || (k.goal ? [{ from: '2000-01-01', g: k.goal }] : []); S.keys = k.keys || {}; S.days = k.days || {}; S.pending = k.pending || null; S.look = k.look || S.look; S.check = k.check || null; S.backed = okDay(k.backed) ? k.backed : null; S.steps = cleanSteps(k.steps); S.stepGoals = cleanStepGoals(k.stepGoals); S.water = cleanDays(k.water, WATER_MAX, tenth); S.waterGoals = cleanWaterGoals(k.waterGoals); S.cup = cleanCup(k.cup);
   } catch (e) { console.error(e); DB.memory = true; }
 }
 const askToKeep = () => { try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => { }); } catch (e) { } };
@@ -1875,7 +2023,7 @@ const WATCH = (() => {
   const w = {}, put = (ks, o) => { for (const k of ks.split(' ')) w[k] = { ...(w[k] || {}), ...o }; };
   const LATER = 'Allowed for now. The FDA asked food makers to drop it by the end of 2027, but they don\'t have to.', NOTUS = 'Not an approved color in the U.S.', WARN = 'Allowed, but the package has to warn that it "may have an adverse effect on activity and attention in children."', LIMIT = 'Allowed, with limits.', DAILY = 'Allowed, within a daily limit.';
   const DYE = 'In a 2007 trial, mixes of dyes and a preservative made some kids more hyperactive. A 2022 review of the human studies saw the same pattern. Some kids react more than others.', DYE2 = 'There isn\'t much research on this one by itself. A 2022 review linked food dyes as a group to behavior changes in some kids.';
-  put('127', { lv: 3, us: 'Banned. The FDA ended its approval in January 2025, and food makers have until January 15, 2027 to stop using it.', eu: 'Allowed only in cocktail and candied cherries.', say: 'It caused thyroid tumors in male rats at high doses. Europe\'s experts think that matters little for people, but U.S. law bars any color that causes cancer in animals.', ref: 'red3 fdalist calaw' });
+  put('127', { lv: 3, us: 'Banned. The FDA ended its approval in January 2025, and food makers ' + (dayKey() < '2027-01-16' ? 'have' : 'had') + ' until January 15, 2027 to stop using it.', eu: 'Allowed only in cocktail and candied cherries.', say: 'It caused thyroid tumors in male rats at high doses. Europe\'s experts think that matters little for people, but U.S. law bars any color that causes cancer in animals.', ref: 'red3 fdalist calaw' });
   put('102 110 129', { lv: 2, us: LATER, eu: WARN, say: DYE, ref: 'mccann miller nigg fdadye eudye' });
   put('129', { say: DYE + ' In a 2023 mouse study, Red 40 damaged DNA and inflamed the gut.', ref: 'mccann miller red40 nigg fdadye eudye' });
   put('104 122 124', { lv: 2, us: NOTUS, eu: WARN, say: DYE, ref: 'mccann miller eudye' });
@@ -2212,7 +2360,7 @@ V.confirm = () => {
   const pickOne = p.alt ? pickHTML(f, p.alt) : '', looked = !edit && !item && (p.checks || []).length > 0;
   return top_(edit ? 'Change this food' : item ? 'Change this item' : 'Check it, then add') + `<div class="panel stack"><div><h2>${esc(f.name)}</h2><p class="quiet" style="margin-top:3px">${f.brand ? esc(f.brand) + '. ' : ''}${p.shot ? 'From your photo' : srcHTML(f)}${f.usdaName && f.usdaName !== f.name ? ': ' + esc(f.usdaName) : ''}.${f.code ? ' Barcode ' + esc(showCode(f.code)) + '.' : ''}</p>${f.note ? `<p class="quiet">${esc(f.note)}</p>` : ''}</div>
   ${pickOne || checksHTML(p.checks) + clashHTML(p) + (looked ? `<div class="btns">${f.src === 'on' ? '<button class="btn alt sm" data-a="checkWeb">Check the web</button>' : ''}<button class="btn alt sm" data-a="fix">Fix the numbers</button>${S.keys.ai && f.code ? snapBtn(p.shot ? 'New photo' : 'Photo of the label', 'alt sm') : ''}</div>` : '') + shotHTML(p)}</div>${pickOne ? '' : `${item ? '' : `<div id="score">${scoreStrip(f, p)}</div>${edit ? '' : ingrAsk(f)}`}
-  <div class="panel stack"><div class="amt"><div class="f"><label for="amt">How much</label><div class="step"><button type="button" class="m" data-a="step" data-n="-1" aria-label="Less">${ICON.less}</button><input id="amt" type="text" inputmode="decimal" autocomplete="off" data-i="amt" placeholder="0" value="${p.amt ? esc(plainNum(p.amt, 2)) : ''}"><button type="button" class="p" data-a="step" data-n="1" aria-label="More">${ICON.add}</button></div></div><label class="f" for="unit">Measured in<select id="unit" data-c="unit">${opts(unitsFor(f).map(([k, t]) => [k, t.replace(/^serving: /, '')]), p.unit)}</select></label></div>
+  <div class="panel stack"><div class="amt"><div class="f"><label for="amt">How much</label><div class="step"><button type="button" class="m" data-a="step" data-n="-1" aria-label="Less">${ICON.less}</button><input id="amt" type="text" inputmode="decimal" autocomplete="off" data-i="amt" placeholder="0" value="${p.amt ? esc(plainNum(p.amt, 2)) : ''}"><button type="button" class="p" data-a="step" data-n="1" aria-label="More">${ICON.add}</button></div></div><label class="f" for="unit">Measured in<select id="unit" data-c="unit">${opts(unitsFor(f).map(([k, t]) => [k, t.replace(/^serving: /, '')]), p.unit)}</select></label></div>${oneTimes()}
   ${item ? '' : `${mealPick(p.meal)}<label class="f" for="day">Day<input id="day" type="date" data-c="day" value="${esc(p.day)}" max="${addDays(dayKey(), 7)}"></label>`}</div>
   <div id="lbl">${confirmLabel()}</div>
   <div class="stack bare">${looked ? '' : '<button class="btn alt" data-a="fix">Fix the numbers</button>'}${edit ? '<button class="btn red" data-a="delEntry">Delete this food</button>' : item ? '<button class="btn red" data-a="delItem">Remove this item</button>' : ''}</div>
@@ -2264,16 +2412,7 @@ V.ai = () => top_('Photo or describe it') + (S.p.busy ? `<div class="panel cente
   <p class="err" role="alert">${esc(S.p.err || '')}</p></div>
   ${S.keys.ai ? '<div class="sticky"><button class="btn">Estimate it</button></div>' : `<div class="panel stack"><h2>Turn on the free AI</h2><p>It needs a free key from Google. You set it up once, with no credit card.</p><button type="button" class="btn" data-a="toAISetup">Set it up</button></div>
   <div class="panel stack"><h2>Or use Claude for now</h2><p>1. Copy this request and paste it into a Claude chat. Add your picture there.</p><button type="button" class="btn alt" data-a="copyAsk">Copy the request</button><p>2. Copy Claude's whole answer and paste it here.</p><label class="sr" for="paste">Claude's answer</label><textarea id="paste" placeholder="Paste Claude's answer"></textarea><button type="button" class="btn alt" data-a="pasteAsk">Use this answer</button></div>`}</form>`);
-V.airesult = () => {
-  const p = S.p, on = p.items, t = sumN(on.map(i => nutrientsFor(i.food, i.amt, i.unit) || {}));
-  return top_(p.web ? 'From the web' : 'AI estimate') + `<p class="box-note">${p.web ? 'Tap a food to change how much you had, or to remove it.' : `Tap anything that's off to change it. ${on.some(i => i.food.usdaName) ? 'Basic foods use USDA numbers. ' : ''}The amounts are guesses unless you measured.${byText(p)}`}</p>
-  <ul class="list">${on.map((i, x) => { const n = nutrientsFor(i.food, i.amt, i.unit) || {}; return `<li><button class="item" data-a="item" data-n="${x}"><span><span class="nm">${esc(i.food.name)}</span><span class="st">${i.food.brand && i.food.src === 'web' ? esc(i.food.brand) + ', ' : ''}${esc(i.said || amountText(i.food, i.amt, i.unit))}. ${i.food.src === 'web' ? (i.food.link ? 'From ' + esc(siteOf(i.food.link)) : 'No web page given') : i.food.usdaName ? 'USDA numbers' : i.conf === 'high' ? 'Good guess' : i.conf === 'low' ? 'Rough guess' : 'Fair guess'}.${i.food.note ? ' ' + esc(i.food.note) : ''}</span>${i.warn ? `<span class="err">${esc(i.warn)}</span>` : ''}</span><span class="rt"><b>${fmt(n.kcal || 0, '')}</b><span class="st">${has(n.protein) ? fmt(n.protein, 'g') + ' g protein' : 'protein ?'}</span></span></button></li>`; }).join('') || '<li><p style="padding:18px 20px">Nothing left. Go back and try again.</p></li>'}</ul>
-  ${lostHTML(p.lost)}
-  ${p.ask ? `<div class="panel"><p><b>To get closer:</b> ${esc(p.ask)}</p></div>` : ''}
-  ${on.length ? labelHTML(t.total, { missing: t.missing, count: on.length, sub: `Whole meal, ${on.length} item${on.length > 1 ? 's' : ''}` }) : ''}
-  <div class="panel stack">${mealPick(p.meal)}<label class="f" for="day">Day<input id="day" type="date" data-c="day" value="${esc(p.day)}"></label></div>
-  <div class="sticky"><button class="btn" id="go" data-a="addAll"${on.length ? '' : ' disabled'}>Add to ${esc(p.meal.toLowerCase())}</button></div>`;
-};
+/* the result itself is in 9d, with its minus and plus buttons */
 
 /* ----- weekly weigh-in ----- */
 function weighDue() {
@@ -2370,7 +2509,7 @@ V.goals = () => {
   <form class="panel stack" data-s="goals"><h2>Your daily goals</h2><p class="quiet">Have your own numbers? Type them here. These are what the app counts down from.</p>
   <div class="two">${field('t_kcal', 'Calories', g.kcal, { num: 1 })}${field('t_protein', 'Protein, g', g.protein, { num: 1 })}</div><div class="two">${field('t_carbs', 'Carbs, g', g.carbs, { num: 1, ph: 'Optional' })}${field('t_fat', 'Fat, g', g.fat, { num: 1, ph: 'Optional' })}</div>
   ${field('t_hard', 'Extra calories on a hard workday', g.hard, { num: 1, ph: '300', hint: 'Adds a switch to the Today screen. Leave empty to skip it.' })}<p class="err" id="gErr" role="alert"></p><button class="btn">Save my goals</button></form>
-  <ul class="list">${checkNav()}${navRow('toProgress', 'grow', 'Progress', 'Your calendar, averages and percent gains')}${navRow('toWeigh', 'weigh', 'Weigh-ins', 'Your weight, waist and chart')}${navRow('toSettings', 'gear', 'Settings', 'Colors, free AI, backup, phone test')}</ul>`;
+  <ul class="list">${checkNav()}${navRow('toProgress', 'grow', 'Progress', 'Your calendar, averages and percent gains')}${stepsNav()}${waterNav()}${navRow('toWeigh', 'weigh', 'Weigh-ins', 'Your weight, waist and chart')}${navRow('toSettings', 'gear', 'Settings', 'Colors, free AI, backup, phone test')}</ul>`;
 };
 
 /* ----- settings ----- */
@@ -2378,24 +2517,32 @@ const lookNow = () => ({ mode: 'auto', color: 'lake', ...(S.look || {}) });
 V.settings = () => top_('Settings') + `<form class="panel stack" data-s="noop"><h2>Look</h2><div class="seg" role="radiogroup" aria-label="Light or dark">${[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => `<label><input type="radio" name="mode" value="${v}" data-c="mode"${v === lookNow().mode ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div><div class="dots" role="radiogroup" aria-label="Color">${Object.entries(LOOKS).map(([k, [name, h, q]]) => `<label><input type="radio" name="color" value="${k}" data-c="color" aria-label="${name}"${k === lookNow().color ? ' checked' : ''}><span style="--w:${h};--q:${q}"></span></label>`).join('')}</div></form>
 <div class="panel stack"><h2>Test this phone</h2><p>Checks the camera, the scanner, the food databases and saving.</p><button class="btn" data-a="toTest">Test my phone</button></div>
 <form class="panel stack" data-s="aikey" id="aiBox"><h2>Free AI</h2><p>Estimates meals and reads labels from pictures. It starts with ${aiName(BEST_AI)}, which came closest of 8 AIs in ${linkTo(AI_TEST, 'a 2026 test on 802 weighed meals')}. If that one is slow, ${aiName(QUICK_AI)} steps in. It came second in ${linkTo(AI_TEST2, 'a test on 140 meals')}.</p><p>1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with a Google account.<br>2. Tap <b>Create API key</b> and copy it.<br>3. Paste it here.</p><label class="f" for="k_ai">Your key<input id="k_ai" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.keys.ai || '')}"></label><p id="kMsg" aria-live="polite"></p><button class="btn">Save and test the key</button><p class="foot">The key stays on this phone. On the free plan, Google can use the pictures and text you send to improve its products, so keep faces and private papers out of them.</p></form>
-<div class="panel stack"><h2>Backup</h2><p>Your food log and lifts live only on this phone. ${S.backed ? backedText() : 'Save a copy every week or so.'} Use it to move to another phone or iPad. On an iPhone, pick <b>Save to Files</b>.</p><button class="btn" data-a="backup">Save a backup</button><label class="btn alt" for="restore">Load a backup</label><input class="sr" id="restore" type="file" accept=".json,.txt,application/json,text/plain" data-c="restore"><p class="quiet">Loading adds everything in the backup to this phone and brings back its goals.</p><p id="bMsg" aria-live="polite"></p></div>
+<div class="panel stack"><h2>Backup</h2><p>Your food log, lifts, steps and water live only on this phone. ${S.backed ? backedText() : 'Save a copy every week or so.'} Use it to move to another phone or iPad. On an iPhone, pick <b>Save to Files</b>.</p><button class="btn" data-a="backup">Save a backup</button><label class="btn alt" for="restore">Load a backup</label><input class="sr" id="restore" type="file" accept=".json,.txt,application/json,text/plain" data-c="restore"><p class="quiet">Loading adds everything in the backup to this phone and brings back its goals.</p><p id="bMsg" aria-live="polite"></p></div>
 <form class="panel stack" data-s="usdakey"><h2>USDA key, optional</h2><p>The app looks up ${S.keys.usda ? 'brands with your own key' : 'brands with USDA\'s shared demo key, which allows about 50 lookups a day'}. If it runs out, <a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener">get your own free key</a>.</p><label class="f" for="k_usda">Your key<input id="k_usda" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.keys.usda || '')}"></label><button class="btn alt">Save</button></form>
-<div class="panel stack"><h2>Start over</h2>${S.p.sure ? '<p>This deletes your food log, lifts, saved foods, weigh-ins, goals and keys from this phone. You can\'t undo it.</p><button class="btn" data-a="keepAll">Keep everything</button><button class="btn red" data-a="eraseNow">Yes, erase it all</button>' : '<button class="btn red" data-a="erase">Erase everything</button>'}</div>
+<div class="panel stack"><h2>Start over</h2>${S.p.sure ? '<p>This deletes your food log, lifts, steps, water, saved foods, weigh-ins, goals and keys from this phone. You can\'t undo it.</p><button class="btn" data-a="keepAll">Keep everything</button><button class="btn red" data-a="eraseNow">Yes, erase it all</button>' : '<button class="btn red" data-a="erase">Erase everything</button>'}</div>
 <div class="panel"><h2>Where the numbers come from</h2><p class="quiet">Packaged foods: <a href="https://openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>, and <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">USDA FoodData Central</a>. Basic foods are built into the app: USDA's Foundation Foods from October 2026 first, then its older lists (SR Legacy 2018, SR26 2013) and FNDDS 2021-2023 for mixed dishes. Restaurants: ${linkTo(ON_URL, 'OpenNutrition')} 2025.1, rounded, minus about 60 foods whose calories didn't add up. That list, and this shorter copy of it, are under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Texas Roadhouse and the McChicken are from the restaurants' own pages. Barcode reader: ZXing-C++ and zxing-wasm.</p><p class="quiet" style="margin-top:12px">Food score: the Nutri-Score 2023 formula, worked out on this phone, plus U.S. and EU rules checked ${RULES_DATE}. It isn't the official label or medical advice. Ingredients and additives come from Open Food Facts and USDA, and packages change, so check yours.</p><p class="quiet" style="margin-top:12px">Version ${VERSION}.</p></div>`;
 V.test = () => top_('Test my phone') + `<div class="panel stack"><ul class="checks">${(S.p.checks || []).map(c => `<li>${MARK[c[0]]}<span><b>${esc(c[1])}</b><br><span class="quiet">${esc(c[2])}</span></span></li>`).join('')}</ul>${S.p.done ? `<p><b>${S.p.checks.some(c => c[0] === 'bad') ? 'Something needs fixing. Take a screenshot and send it to Claude.' : 'All good. Your phone can run everything.'}</b></p>` : ''}<button class="btn" data-a="runTest"${S.p.running ? ' disabled' : ''}>${S.p.running ? 'Testing' : S.p.done ? 'Test again' : 'Start the test'}</button><p class="quiet">Tap Allow when it asks for the camera.</p></div>`;
 
 /* ================= 10. Moving around ================= */
-const VERSION = '2.4';
-const BAR_VIEWS = ['today', 'weigh', 'goals', 'add', 'lifts', 'progress'];
+const VERSION = '2.6';
+const BAR_VIEWS = ['today', 'track', 'weigh', 'goals', 'add', 'lifts', 'progress'];
 /* If midnight passes while the app is open, "today" moves on too */
 let lastToday = dayKey();
 function rollDay() { const t = dayKey(); if (t === lastToday) return false; if (S.day === lastToday) S.day = t; lastToday = t; return true; }
+/* The drop in the bar starts over with a new day, and so do the screens that show today when the app is left open overnight.
+   Not in the middle of typing, unless the app was just opened again. On Goals only the two rows change, so nothing half-typed is lost. */
+const newDay = e => { if (document.hidden || lastToday === dayKey()) return; barWater(); if (S.view === 'goals') for (const [a, row] of [['toWater', waterNav], ['toSteps', stepsNav]]) { const b = $(`#app [data-a=${a}]`); if (b) b.parentNode.outerHTML = row(); } if (['track', 'steps', 'water', 'progress'].includes(S.view) && (e || !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) draw(); };
+document.addEventListener('visibilitychange', newDay); setInterval(() => newDay(), 3e4);
+/* After part of a screen is drawn again, the button he pressed keeps its place. Takes the first one that's there. */
+const refocus = (...l) => { for (const q of l) { const b = $(q); if (b) return b.focus({ preventScroll: true }); } };
 function draw() {
   rollDay();
   const app = $('#app'), at = TAB_AT[S.view]; app.className = S.view === 'today' ? 'page wide' : 'page'; app.innerHTML = V[S.view]();
   $('#bar').hidden = !BAR_VIEWS.includes(S.view);
-  const th = $('#bar .thumb'); th.style.opacity = has(at) ? 1 : 0; if (has(at)) th.style.setProperty('--i', at);
+  /* on Add food the highlight slips under the capsule, and the capsule's own half lights up */
+  const th = $('#bar .thumb'); th.style.opacity = has(at) && at !== TAB_AT.add ? 1 : 0; if (has(at)) th.style.setProperty('--i', at);
   for (const b of $$('#bar button')) if (b.dataset.v === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  barWater();
   for (const s of $$('#app .seg')) s.dataset.at = picked(s);
   if (After[S.view]) After[S.view]();
   const h = $('#app h1'); if (h) h.focus({ preventScroll: true });
@@ -2425,7 +2572,7 @@ async function setLook(x) { S.look = cleanLook({ ...S.look, ...x }); applyLook()
    The old screen is lifted into a layer of its own. The new one is live right away and moves into place.
    On a phone a new screen slides in over the old one, and going back uncovers it, the way iPhone apps do.
    Tabs and wide screens fade out, then in, so two screens are never on top of each other. */
-const TAB_AT = { today: 0, lifts: 1, add: 3, goals: 4 }, EASE = 'cubic-bezier(.22,1,.36,1)', SLIDE = 'cubic-bezier(.32,.72,0,1)';
+const TAB_AT = { today: 0, track: 1, add: 2, lifts: 3, goals: 4 }, EASE = 'cubic-bezier(.22,1,.36,1)', SLIDE = 'cubic-bezier(.32,.72,0,1)';
 const LIVE = ['id', 'name', 'for', 'data-a', 'data-i', 'data-c', 'data-s'];
 /* a picture of a screen: it looks the same, but nothing in it can be tapped, typed in or found by name */
 function layer(cls, y, like, put) {
@@ -2550,7 +2697,7 @@ const A = {
   async hard() { const d = S.days[S.day] || {}, days = { ...S.days, [S.day]: { ...d, hard: !d.hard } }; if (!await kv.set('days', days)) return notSaved(); S.days = days; redraw(); },
   toWeigh: () => go('weigh'), toLifts: () => go('lifts', {}, { root: 1 }),
   skipInstall() { S.skipInstall = true; draw(); },
-  entry(b) { const e = S.log.find(x => x.id === b.dataset.id); if (e) go('confirm', { food: withQ(e.food), amt: e.amt, unit: e.unit, meal: e.meal, day: e.day, entryId: e.id }); },
+  entry(b) { const e = S.log.find(x => x.id === b.dataset.id); if (e) go('confirm', { food: withQ(e.food), amt: e.amt, unit: e.unit, meal: e.meal, day: e.day, entryId: e.id, timesBase: { amt: e.amt, unit: e.unit } }); },
   toScan: () => go('scan'), toAI: () => go('ai'), toLabel: () => go('label', { draft: blankDraft() }),
   toSettings: () => go('settings'), toTest: () => go('test'),
   toAISetup() { go('settings'); const x = $('#aiBox'); if (x) x.scrollIntoView(); },
@@ -2607,8 +2754,8 @@ const A = {
     toast((old ? 'Saved.' : 'Added.') + leftText(p.day), 'Undo', async () => { if (!await (old ? saveEntry(old) : dropEntries([e.id]))) return notSaved(); go('today', {}, { root: 1 }); });
   },
   async delEntry() { const e = S.log.find(x => x.id === S.p.entryId); if (!e) return goBack(); if (!await dropEntries([e.id])) return notSaved(); S.day = e.day; go('today', {}, { root: 1 }); toast('Deleted.' + leftText(e.day), 'Undo', async () => { if (!await saveEntry(e)) return notSaved(); go('today', {}, { root: 1 }); }); },
-  item(b) { const i = +b.dataset.n, x = S.p.items[i]; go('confirm', { food: x.food, amt: x.amt, unit: x.unit, meal: S.p.meal, day: S.p.day, itemIndex: i, list: S.p }); },
-  saveItem() { const p = S.p; if (!(p.amt > 0) || !nutrientsFor(p.food, p.amt, p.unit)) return; const same = p.list.items[p.itemIndex]; p.list.items[p.itemIndex] = { ...same, food: p.food, amt: p.amt, unit: p.unit, said: p.amt === same.amt && p.unit === same.unit && p.food === same.food ? same.said : '', conf: 'high' }; goBack(); },
+  item(b) { const i = +b.dataset.n, x = S.p.items[i]; go('confirm', { food: x.food, amt: x.amt, unit: x.unit, meal: S.p.meal, day: S.p.day, itemIndex: i, list: S.p, timesBase: baseOf(x) }); },
+  saveItem() { const p = S.p; if (!(p.amt > 0) || !nutrientsFor(p.food, p.amt, p.unit)) return; const same = p.list.items[p.itemIndex]; p.list.items[p.itemIndex] = { ...same, food: p.food, amt: p.amt, unit: p.unit, ...rebase(same, p.amt, p.unit) }; goBack(); },
   delItem() { const p = S.p; p.list.items.splice(p.itemIndex, 1); goBack(); },
   async addAll() {
     const p = S.p; if (p.saving || !p.items.length) return; p.saving = true; const t = Date.now(), one = p.code && p.items.length === 1, entries = [], foods = [];
@@ -2629,7 +2776,7 @@ const A = {
   },
   noShot() { S.p.img = null; draw(); },
   async copyAsk() { S.p.text = $('#say').value; try { await navigator.clipboard.writeText(askText()); toast('Copied. Paste it into a Claude chat.'); } catch (e) { $('#paste').value = askText(); toast('Copy the text from the box below.'); } },
-  pasteAsk() { const j = pullJSON($('#paste').value), r = j && readMeal(j); if (!r || !r.items.length) return toast('That doesn\'t look like the whole answer. Copy all of it and paste again.'); go('airesult', { ...r, meal: mealNow(), day: S.day, code: S.p.code }, { replace: true }); },
+  pasteAsk() { const j = pullJSON($('#paste').value), r = j && readMeal(j); if (!r || !r.items.length) return toast('That doesn\'t look like the whole answer. Copy all of it and paste again.'); go('airesult', { ...r, meal: mealNow(), day: S.day, code: S.p.code }); },
   async delFood() { const f = S.foods.find(x => x.id === S.p.foodId); if (!f) return goBack(); if (!await dropFood(f.id)) return notSaved(); goBack(); toast('Deleted from your saved foods.', 'Undo', async () => { if (!await saveFood(f)) return notSaved(); if (S.view === 'add') draw(); }); },
   editW(b) { go('weigh', { edit: b.dataset.day }, { root: 1 }); },
   async delW(b) { const w = S.weights.find(x => x.day === b.dataset.day); if (!w) return; if (!await dropWeight(w.day)) return notSaved(); draw(); toast('Weigh-in deleted.', 'Undo', async () => { if (!await saveWeight(w)) return notSaved(); if (S.view === 'weigh') draw(); }); },
@@ -2642,7 +2789,7 @@ const A = {
     askToKeep(); S.day = dayKey(); go('today', {}, { root: 1 }); toast(`Goals set. ${fmt(r.kcal, '')} calories and ${r.protein} g of protein a day.`);
   },
   async backup() {
-    const data = { app: 'food-log', version: 2, lifts: S.lifts, plan: S.plan, gear: S.gear, aims: S.aims, made: new Date().toISOString(), look: S.look, profile: S.profile, goal: S.goal, goalLog: S.goalLog, days: S.days, log: S.log, foods: S.foods, weights: S.weights };
+    const data = { app: 'food-log', version: 2, lifts: S.lifts, plan: S.plan, gear: S.gear, aims: S.aims, made: new Date().toISOString(), look: S.look, profile: S.profile, goal: S.goal, goalLog: S.goalLog, days: S.days, steps: S.steps, stepGoals: S.stepGoals, water: S.water, waterGoals: S.waterGoals, cup: S.cup, log: S.log, foods: S.foods, weights: S.weights };
     const text = JSON.stringify(data), name = `full-plate-backup-${dayKey()}`, msg = $('#bMsg'), can = f => navigator.canShare && navigator.canShare({ files: [f] });
     let file = new File([text], name + '.json', { type: 'application/json' }); if (isIOS && !can(file)) { const t = new File([text], name + '.txt', { type: 'text/plain' }); if (can(t)) file = t; }
     if (isIOS && can(file)) { try { await navigator.share({ files: [file] }); msg.textContent = 'Backup sent where you picked.'; await backedUp(); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -2652,7 +2799,7 @@ const A = {
   keepAll() { S.p.sure = false; const y = scrollY; draw(); scrollTo(0, y); },
   async eraseNow() {
     if (!await DB.write(STORES, t => { for (const s of STORES) t.objectStore(s).clear(); })) return notSaved('Nothing was erased.');
-    Object.assign(S, { lifts: [], plan: null, gear: null, aims: {}, log: [], foods: [], weights: [], profile: null, goal: null, goalLog: [], keys: {}, days: {}, check: null, backed: null, day: dayKey(), look: null, shown: null }); applyLook(); try { localStorage.removeItem('full-plate-look'); } catch (e) { } go('goals', {}, { root: 1 }); toast('Everything is erased.');
+    Object.assign(S, { lifts: [], plan: null, gear: null, aims: {}, log: [], foods: [], weights: [], profile: null, goal: null, goalLog: [], keys: {}, days: {}, steps: {}, stepGoals: [], water: {}, waterGoals: [], cup: null, check: null, backed: null, day: dayKey(), look: null, shown: null }); applyLook(); try { localStorage.removeItem('full-plate-look'); } catch (e) { } go('goals', {}, { root: 1 }); toast('Everything is erased.');
   },
   runTest
 };
@@ -2682,18 +2829,18 @@ const I = {
   webBox(b) { const t = b.value; if (/\{[\s\S]*\}/.test(t) || t.length > 60) useWeb(t); },
   profile() { $('#plan').innerHTML = planHTML(readProfile()); }
 };
-function refreshAmount() { $('#lbl').innerHTML = confirmLabel(); const l = $('#left'); if (l && S.p.itemIndex === undefined) l.innerHTML = leftAfter(); $('#go').disabled = !S.p.amt || !!S.p.alt; }
+function refreshAmount() { $('#lbl').innerHTML = confirmLabel(); const l = $('#left'); if (l && S.p.itemIndex === undefined) l.innerHTML = leftAfter(); $('#go').disabled = !S.p.amt || !!S.p.alt; oneTimesMoved(); }
 
 /* ----- pickers and pictures ----- */
 const C = {
   unit(b) {
     const p = S.p, was = p.amt ? toBase(p.food, p.amt, p.unit) : null; p.unit = b.value; const each = toBase(p.food, 1, b.value);
     /* switching units keeps the same amount of food: 1 egg becomes 50 grams. The exact amount is kept, the box shows it rounded. */
-    if (was && each) { p.amt = was / each; $('#amt').value = plainNum(p.amt, p.amt < 1 ? 3 : 2); } refreshAmount();
+    timesUnit(b.value); if (was && each) { p.amt = was / each; $('#amt').value = plainNum(p.amt, p.amt < 1 ? 3 : 2); } refreshAmount();
   },
   mode(b) { setLook({ mode: b.value }); }, color(b) { setLook({ color: b.value }); },
   meal(b) { S.p.meal = b.value; const g = $('#go'); if (g && !S.p.entryId) g.textContent = 'Add to ' + b.value.toLowerCase(); },
-  day(b) { if (!/^\d{4}-\d\d-\d\d$/.test(b.value)) { b.value = S.p.day; return; } S.p.day = b.value; if ($('#left')) $('#left').innerHTML = leftAfter(); },
+  day(b) { if (!/^\d{4}-\d\d-\d\d$/.test(b.value)) { b.value = S.p.day; return; } S.p.day = b.value; if ($('#left')) $('#left').innerHTML = leftAfter(); timesMoved(); },
   async barcodePhoto(b) {
     const f = b.files[0]; b.value = ''; if (!f) return; toast('Reading the barcode');
     let r = null; try { const img = await loadImage(f); for (const m of [1400, 2400, 800]) { const c = toCanvas(img, m); r = await readCode(c.getContext('2d').getImageData(0, 0, c.width, c.height)); if (r) break; } } catch (e) { console.error(e); }
@@ -2707,16 +2854,19 @@ const C = {
     const all = x => Array.isArray(x) ? x : [], log = all(d.log).map(cleanEntry).filter(Boolean), foods = all(d.foods).map(cleanFood).filter(Boolean), weights = all(d.weights).filter(w => w && okDay(w.day) && w.lb >= 50 && w.lb <= 1000).map(w => ({ day: w.day, lb: +w.lb, ...(w.waist > 0 ? { waist: +w.waist } : {}) }));
     const goal = cleanGoal(d.goal), goalLog = goal ? all(d.goalLog).map(x => ({ from: x && x.from, g: cleanGoal(x && x.g) })).filter(x => okDay(x.from) && x.g) : [], pr = d.profile && !profileError(d.profile) ? d.profile : null;
     const lifts = all(d.lifts).map(cleanLift).filter(Boolean), days = cleanPlan(d.plan), gear = d.gear ? readGear(d.gear) : null;
+    const steps = cleanSteps(d.steps), walked = Object.keys(steps).length, stepGoals = cleanStepGoals(d.stepGoals), water = cleanDays(d.water, WATER_MAX, tenth), drank = Object.keys(water).length, waterGoals = cleanWaterGoals(d.waterGoals), myCupSize = cleanCup(d.cup);
     const skipped = all(d.lifts).length - lifts.length + d.log.length - log.length + all(d.foods).length - foods.length + all(d.weights).length - weights.length;
     const ok = await DB.write(STORES, t => {
       lifts.forEach(w => t.objectStore('lifts').put(w)); if (days) t.objectStore('kv').put({ k: 'plan', v: days }); if (gear) t.objectStore('kv').put({ k: 'gear', v: gear }); if (d.aims && typeof d.aims === 'object') t.objectStore('kv').put({ k: 'aims', v: cleanAims(d.aims) });
       const o = s => t.objectStore(s), set = (k, v) => o('kv').put({ k, v }); log.forEach(e => o('log').put(e)); foods.forEach(x => o('foods').put(x)); weights.forEach(w => o('weights').put(w));
       if (pr) set('profile', pr); if (goal) { set('goal', goal); set('goalLog', goalLog.length ? goalLog : [{ from: '2000-01-01', g: goal }]); } if (d.days && typeof d.days === 'object') set('days', { ...S.days, ...d.days }); if (d.look) set('look', cleanLook(d.look));
+      if (walked) set('steps', { ...S.steps, ...steps }); if (stepGoals.length) set('stepGoals', stepGoals);
+      if (drank) set('water', { ...S.water, ...water }); if (waterGoals.length) set('waterGoals', waterGoals); if (myCupSize) set('cup', myCupSize);
     });
     if (!ok) return say('err', 'Couldn\'t load it. Nothing changed. Your phone may be out of storage.');
-    if (DB.memory) { lifts.forEach(w => upsert(S.lifts, w)); if (days) S.plan = days; log.forEach(e => upsert(S.log, e)); foods.forEach(x => upsert(S.foods, x)); if (goal) { S.goal = goal; S.goalLog = [{ from: '2000-01-01', g: goal }]; } if (pr) S.profile = pr; } else await loadAll();
+    if (DB.memory) { lifts.forEach(w => upsert(S.lifts, w)); if (days) S.plan = days; log.forEach(e => upsert(S.log, e)); foods.forEach(x => upsert(S.foods, x)); if (goal) { S.goal = goal; S.goalLog = [{ from: '2000-01-01', g: goal }]; } if (pr) S.profile = pr; S.steps = { ...S.steps, ...steps }; if (stepGoals.length) S.stepGoals = stepGoals; S.water = { ...S.water, ...water }; if (waterGoals.length) S.waterGoals = waterGoals; if (myCupSize) S.cup = myCupSize; } else await loadAll();
     if (d.look) await setLook(d.look); if (USDA.ready) await freshFoods();
-    say('ok', `Loaded ${log.length} food entries, ${foods.length} saved foods, ${weights.length} weigh-ins and ${lifts.length} workouts.${skipped ? ` Skipped ${skipped} damaged ${skipped > 1 ? 'items' : 'item'}.` : ''}`);
+    say('ok', `Loaded ${log.length} food entries, ${foods.length} saved foods, ${weights.length} weigh-ins${walked ? `, ${count(walked, 'day')} of steps` : ''}${drank ? `, ${count(drank, 'day')} of water` : ''} and ${lifts.length} workouts.${skipped ? ` Skipped ${skipped} damaged ${skipped > 1 ? 'items' : 'item'}.` : ''}`);
   }
 };
 /* A backup is checked piece by piece, so a damaged one can't break the app */
@@ -2767,7 +2917,7 @@ const F = {
     }
     catch (e) { if (!(e instanceof AIError)) console.error(e); err = e instanceof AIError ? e.message : 'Something went wrong. Try again.'; }
     p.busy = false; p.quick = null; p.err = err; if (p.left || S.p !== p) return; if (err) return draw();
-    go('airesult', { ...r, by: a.by, why: a.why, meal: mealNow(), day: S.day, code: p.code }, { replace: true });
+    go('airesult', { ...r, by: a.by, why: a.why, photo: !!p.img, meal: mealNow(), day: S.day, code: p.code });
   },
   async weigh() {
     const lb = readNum($('#w_lb').value), day = $('#w_day').value, wt = $('#w_waist').value.trim(), waist = wt ? readNum(wt) : null, err = $('#wErr');
@@ -3161,6 +3311,68 @@ Object.assign(A, {
   }
 });
 
+/* ================= 9d. New in 2.6: more or less than the photo says ================= */
+/* He wanted to double an estimate and couldn't see how. So every amount on this screen is the AI's guess, or a number he typed, times something:
+   one row of buttons for the whole meal, and a minus and plus on each food. */
+const PORTIONS = [.5, 1, 1.5, 2, 3], PORTION_STEPS = [.25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10];
+/* Photos run low on big portions in both of these. Checked January 1, 2027. */
+const LOW_WHY = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12513282/';
+const nearly = (a, b) => Math.abs(a - b) < 1e-6;
+/* 1.5 reads as 1½× */
+const timesText = x => { const w = Math.floor(x + 1e-9), f = [['¼', .25], ['½', .5], ['¾', .75]].find(q => nearly(q[1], x - w)); return `${f ? (w || '') + f[0] : plainNum(x, 2)}×`; };
+const baseOf = i => i.base || (i.base = { amt: i.amt, unit: i.unit }), timesOf = i => i.amt / baseOf(i).amt;
+const timesSeg = at => `<div class="seg" role="radiogroup" aria-label="How much of it">${PORTIONS.map(x => `<label><input type="radio" name="times" value="${x}" data-c="times"${has(at) && nearly(x, at) ? ' checked' : ''} aria-label="${x === 1 ? 'The same' : `${plainNum(x, 2)} times`}"><span>${timesText(x)}</span></label>`).join('')}</div>`;
+/* An amount he typed is his own, so the buttons for the whole meal leave it alone, unless he typed them all.
+   A choice lights up only when every food it's for has it. */
+const guesses = l => { const g = l.filter(i => !i.mine); return g.length ? g : l; };
+const mealTimes = l => { const g = guesses(l); return g.length && g.every(i => nearly(timesOf(i), timesOf(g[0]))) ? timesOf(g[0]) : null; };
+/* "Double the guess, 300 g", or "12 oz, your amount" in whatever he typed it in */
+function hadText(i) {
+  const k = timesOf(i), same = nearly(k, 1), g = toBase(i.food, i.amt, i.unit), what = amountText(i.food, i.amt, i.unit); if (same && i.said && !i.mine) return i.said;
+  if (i.food.src === 'web' || /^p\d+$/.test(i.unit) || g === null) return what;
+  if (same && !i.mine) return what; const say = { .25: 'a quarter of', .5: 'half', .75: 'three quarters of', 2: 'double', 3: 'triple' }[k] || plainNum(k, 2) + ' times';
+  return i.mine ? `${what}, ${same ? '' : say + ' '}your amount` : `${say.replace(/^./, c => c.toUpperCase())} the guess, ${plainNum(g, g < 10 ? 1 : 0)} ${baseUnit(i.food) || 'g'}`;
+}
+const aiSub = i => `${i.food.brand && i.food.src === 'web' ? esc(i.food.brand) + ', ' : ''}${unitHTML(hadText(i))}. ${i.food.src === 'web' ? (i.food.link ? 'From ' + esc(siteOf(i.food.link)) : 'No web page given') + '.' : i.food.usdaName ? 'USDA numbers.' : i.mine || !nearly(timesOf(i), 1) ? '' : `${{ high: 'Good', low: 'Rough' }[i.conf] || 'Fair'} guess.`}${i.food.note ? ' ' + esc(i.food.note) : ''}`;
+const aiRight = i => { const n = nutrientsFor(i.food, i.amt, i.unit) || {}; return `<b>${fmt(n.kcal || 0, '')}</b><span class="st">${has(n.protein) ? fmt(n.protein, 'g') + ' g protein' : 'protein ?'}</span>`; };
+const mealSum = () => sumN(S.p.items.map(i => nutrientsFor(i.food, i.amt, i.unit) || {}));
+const mealLabel = () => { const t = mealSum(), c = S.p.items.length; return c ? labelHTML(t.total, { missing: t.missing, count: c, sub: `Whole meal, ${count(c, 'item')}` }) : ''; };
+function mealAfter() {
+  const k = mealSum().total.kcal || 0, left = leftNow(S.p.day); if (!S.p.items.length) return '';
+  return `<b>${fmt(k, '')} calories</b>${left === null ? '' : `. After this: ${fmt(Math.abs(left - k), '')} ${left < k ? 'over' : 'left'}`}.`;
+}
+V.airesult = () => {
+  const p = S.p, on = p.items; on.forEach(baseOf);
+  return top_(p.web ? 'From the web' : 'AI estimate') + (on.length ? `<div class="panel stack"><h2>${p.web ? 'How much did you have?' : 'Does the amount look right?'}</h2>${timesSeg(mealTimes(on))}<p class="quiet">${on.length < 2 ? '2× doubles it.' : on.some(i => i.mine) && guesses(on) !== on && guesses(on).length < on.length ? '2× doubles everything but the amounts you typed.' : '2× doubles everything. Or change one food below.'}</p>${p.photo ? `<p class="foot">${linkTo(LOW_WHY, 'Photos often come out low on big portions.')}</p>` : ''}</div>` : '') + `
+  <ul class="list" id="aiList">${on.map((i, x) => { const nm = esc(i.food.name); return `<li class="had"><button class="item" data-a="item" data-n="${x}"><span><span class="nm">${nm}</span><span class="st">${aiSub(i)}</span>${i.warn ? `<span class="err">${esc(i.warn)}</span>` : ''}</span><span class="rt">${aiRight(i)}</span></button>
+  <div class="tms"><span><button type="button" data-a="itemTimes" data-n="${x}" data-by="-1" aria-label="Less ${nm}">${ICON.less}</button><b>${timesText(timesOf(i))}</b><button type="button" data-a="itemTimes" data-n="${x}" data-by="1" aria-label="More ${nm}">${ICON.add}</button></span><button type="button" class="edit" data-a="item" data-n="${x}" aria-label="Type an amount for ${nm}, or remove it">Edit</button></div></li>`; }).join('') || '<li><p style="padding:18px 20px">Nothing left. Go back and try again.</p></li>'}</ul>
+  ${lostHTML(p.lost)}
+  ${p.web ? '' : `<p class="box-note">${on.some(i => i.food.usdaName) ? 'Basic foods use USDA numbers. ' : ''}The amounts are guesses unless you measured.${byText(p)}</p>`}
+  ${p.ask ? `<div class="panel stack"><p><b>To get closer:</b> ${esc(p.ask)}</p>${S.back.length && S.back[S.back.length - 1].view === 'ai' ? '<button class="btn alt" data-a="back">Add that and try again</button>' : ''}</div>` : ''}
+  <div id="aiTotal">${mealLabel()}</div>
+  <div class="panel stack">${mealPick(p.meal)}<label class="f" for="day">Day<input id="day" type="date" data-c="day" value="${esc(p.day)}"></label></div>
+  <div class="sticky"><p class="box-note" id="mealAfter" aria-live="polite">${mealAfter()}</p><button class="btn" id="go" data-a="addAll"${on.length ? '' : ' disabled'}>Add to ${esc(p.meal.toLowerCase())}</button></div>`;
+};
+/* only the numbers change, so nothing jumps and fast taps all count */
+function timesMoved() {
+  if (S.view !== 'airesult') return; const at = mealTimes(S.p.items);
+  S.p.items.forEach((i, x) => { const li = $('#aiList').children[x]; $('.st', li).innerHTML = aiSub(i); $('.rt', li).innerHTML = aiRight(i); $('.tms b', li).textContent = timesText(timesOf(i)); });
+  for (const b of $$('input[name=times]')) b.checked = at !== null && nearly(+b.value, at); $('#aiTotal').innerHTML = mealLabel(); $('#mealAfter').innerHTML = mealAfter();
+}
+const setTimes = (i, k) => { i.amt = baseOf(i).amt * k; };
+/* on the screen for one food, the buttons count from what the amount was when it opened */
+const oneTimes = () => { const p = S.p; if (p.timesBase && !unitsFor(p.food).some(u => u[0] === p.timesBase.unit)) p.timesBase = { amt: p.amt, unit: p.unit }; const b = p.timesBase; return b && b.amt > 0 ? timesSeg(p.unit === b.unit && p.amt ? p.amt / b.amt : null) : ''; };
+function oneTimesMoved() { const p = S.p, b = p.timesBase; if (b) for (const x of $$('input[name=times]')) x.checked = p.unit === b.unit && p.amt > 0 && nearly(+x.value, p.amt / b.amt); }
+/* switching from cups to grams keeps the same starting point */
+function timesUnit(unit) { const p = S.p, b = p.timesBase, g = b && toBase(p.food, b.amt, b.unit), each = toBase(p.food, 1, unit); if (g && each) p.timesBase = { amt: g / each, unit }; }
+/* A changed amount is still "times the guess" when it came from the buttons. Anything else is his own number, and counts as the new starting point. */
+function rebase(was, amt, unit) { const b = baseOf(was); return unit === b.unit && PORTION_STEPS.some(k => nearly(k, amt / b.amt)) ? { base: b, mine: !!was.mine } : { base: { amt, unit }, mine: true }; }
+A.itemTimes = b => { const i = S.p.items[+b.dataset.n], k = timesOf(i), up = +b.dataset.by > 0, to = up ? PORTION_STEPS.find(x => x > k + 1e-6) : [...PORTION_STEPS].reverse().find(x => x < k - 1e-6); if (to) { setTimes(i, to); timesMoved(); } };
+C.times = b => {
+  const k = +b.value, p = S.p; if (S.view === 'airesult') { guesses(p.items).forEach(i => setTimes(i, k)); return timesMoved(); }
+  p.unit = p.timesBase.unit; p.amt = p.timesBase.amt * k; $('#unit').value = p.unit; $('#amt').value = plainNum(p.amt, p.amt < 1 ? 3 : 2); refreshAmount();
+};
+
 /* ================= 12. Lifts =================
    k    = bar (barbell), db (dumbbells, weight of one), body (body weight), or something you count: rounds or min
    t    = sets to do, lo and hi = the rep range, start = first weight to try
@@ -3532,10 +3744,12 @@ function weeksOf(F, L, n) {
 const chartWide = () => Math.max(220, Math.min(548, Math.min(innerWidth, document.documentElement.clientWidth) - 72));
 const tight = v => v >= 1e4 ? `${(v / 1000).toFixed(v >= 1e5 ? 0 : 1)}k` : fmt(v, '');
 function barsHTML(ws, key, color, goal, what) {
-  const W = chartWide(), H = 188, T = 26, B = 26, slot = W / ws.length, bw = Math.min(36, slot * .66), hi = Math.max(...ws.map(w => w[key]), goal || 0) * 1.04 || 1, Y = v => T + (1 - v / hi) * (H - T - B), last = ws.length - 1;
+  const W = chartWide(), H = 188, T = 26, B = 26, slot = W / ws.length, bw = Math.min(36, slot * .66), hi = Math.max(...ws.map(w => w[key]), goal || 0) * 1.04 || 1, Y = v => T + (1 - v / hi) * (H - T - B), last = ws.length - 1, g = goal ? Y(goal) : 0;
+  /* a number that would land on the goal line goes just above the line instead */
+  const up = v => { const y = Y(v); return goal && y > g && y - g < 19 ? Math.min(y - 7, g - 5) : y - 7; };
   return `<svg class="chart bars" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(what)} by week: ${esc(ws.filter(w => w[key]).map(w => `${shortDay(w.from)}, ${fmt(w[key], '')}`).join('; '))}"><path d="M0 ${H - B}H${W}" stroke="var(--line)" stroke-width="1.5"/>
   ${ws.map((w, i) => { const v = w[key], x = slot * i + (slot - bw) / 2, y = Y(v), h = H - B - y, r = Math.min(6, h); return `${v > 0 ? `<path d="M${x.toFixed(1)} ${H - B}v${(-h + r).toFixed(1)}a${r} ${r} 0 0 1 ${r}-${r}h${(bw - 2 * r).toFixed(1)}a${r} ${r} 0 0 1 ${r} ${r}V${H - B}z" fill="var(${color})"${w.now ? ' opacity=".55"' : ''}/>` : ''}<text x="${(slot * (i + .5)).toFixed(1)}" y="${H - 7}" text-anchor="middle" class="wk">${esc(showDay(w.from, { month: 'numeric', day: 'numeric' }))}</text>`; }).join('')}
-  ${goal ? `<path d="M0 ${Y(goal).toFixed(1)}H${W}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4" opacity=".6"/>` : ''}${ws.map((w, i) => w[key] > 0 ? `<text x="${(slot * (i + .5)).toFixed(1)}" y="${(Y(w[key]) - 7).toFixed(1)}" text-anchor="middle" class="bv${i === last ? ' on' : ''}">${tight(w[key])}</text>` : '').join('')}</svg>`;
+  ${goal ? `<path d="M0 ${Y(goal).toFixed(1)}H${W}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4" opacity=".6"/>` : ''}${ws.map((w, i) => w[key] > 0 ? `<text x="${(slot * (i + .5)).toFixed(1)}" y="${up(w[key]).toFixed(1)}" text-anchor="middle" class="bv${i === last ? ' on' : ''}">${tight(w[key])}</text>` : '').join('')}</svg>`;
 }
 /* the weeks since he started. The chart waits until there are two. */
 const sinceStart = (ws, key) => { const a = ws.findIndex(w => w[key] > 0); return a < 0 ? [] : ws.slice(a); };
@@ -3559,9 +3773,9 @@ function liftProgress(W) {
   <div class="meal"><h2>${ICON.lifts}Each lift</h2></div>${liftList(gs.map(a => a.h))}`;
 }
 V.progress = () => {
-  const F = foodDays(), L = liftDays(), tab = S.ptab === 'lifts' ? 'lifts' : 'food', W = weeksOf(F, L, chartWide() < 300 ? 6 : 8), m = S.p.m || dayKey().slice(0, 7), ws = S.weights, w = ws[ws.length - 1], d = ws.length > 1 ? w.lb - ws[0].lb : 0;
+  const F = foodDays(), L = liftDays(), tab = ['lifts', 'steps', 'water'].includes(S.ptab) ? S.ptab : 'food', W = weeksOf(F, L, chartWide() < 300 ? 6 : 8), m = S.p.m || dayKey().slice(0, 7), ws = S.weights, w = ws[ws.length - 1], d = ws.length > 1 ? w.lb - ws[0].lb : 0;
   const past = [...S.lifts].filter(setCount).sort(byNew), n = S.p.outs || 10;
-  return top_('Progress') + monthHTML(m, F, L) + `<div class="ptab">${segOf('ptab', tab, [['food', 'Food'], ['lifts', 'Lifts']])}</div>` + (tab === 'food' ? foodProgress(F, L, W) : liftProgress(W) + (past.length ? `<div class="meal"><h2>Every workout</h2><span>${count(past.length, 'workout')} saved</span></div><ul class="list">${past.slice(0, n).map(workoutRow).join('')}</ul>${past.length > n ? '<button class="btn alt bare gap" data-a="moreOuts">Show older workouts</button>' : ''}<p class="box-note">Pounds are weight x reps, added up. Doing more sets raises them too.</p>` : '')) +
+  return top_('Progress') + monthHTML(m, F, L) + `<div class="ptab">${segOf('ptab', tab, [['food', 'Food'], ['lifts', 'Lifts'], ['steps', 'Steps'], ['water', 'Water']])}</div>` + (tab === 'food' ? foodProgress(F, L, W) : tab === 'steps' ? stepProgress() : tab === 'water' ? waterProgress() : liftProgress(W) + (past.length ? `<div class="meal"><h2>Every workout</h2><span>${count(past.length, 'workout')} saved</span></div><ul class="list">${past.slice(0, n).map(workoutRow).join('')}</ul>${past.length > n ? '<button class="btn alt bare gap" data-a="moreOuts">Show older workouts</button>' : ''}<p class="box-note">Pounds are weight x reps, added up. Doing more sets raises them too.</p>` : '')) +
     `<ul class="list">${navRow('toWeigh', 'weigh', 'Weight', w ? `${plainNum(w.lb, 1)} lb${Math.abs(d) >= .1 ? `, ${d < 0 ? 'down' : 'up'} ${plainNum(Math.abs(d), 1)} since ${esc(shortDay(ws[0].day))}` : ''}` : 'No weigh-ins yet')}</ul>
   <div class="panel stack"><h2>Keep it safe</h2><p>Everything here is saved, but only on this phone. ${backedText()}</p><button class="btn alt" data-a="backup">Save a backup</button><p id="bMsg" class="ok" aria-live="polite"></p></div>`;
 };
@@ -3582,6 +3796,447 @@ Object.assign(A, {
   moreOuts() { S.p.outs = (S.p.outs || 10) + 20; const y = scrollY; draw(); scrollTo(0, y); }
 });
 Object.assign(C, { ptab(b) { S.ptab = b.value; redraw(); }, pmet(b) { S.pmet = b.value; redraw(); }, plift(b) { S.plift = b.value; redraw(); } });
+
+/* ================= 13h. New in 2.5: steps, typed by the day and counted by the week ================= */
+/* Steps never touch calories. They have their own numbers, their own goal and their own history. */
+Object.assign(ICON, { steps: svg('<path d="M2.800 5.800V16a2.600 2.600 0 0 0 2.600 2.600h13.400a2.500 2.500 0 0 0 2.500-2.500c0-2-1.300-3-3.400-3.500-2.900-.7-4.900-2.600-6.300-5.900l-1.300.8c-2.200 1.300-4.800.8-7.500-1.700zM2.800 14.900h18.200M12 9.900l1.900-1.300M13.900 12l1.700-1.500"/>') });
+const STEP_MAX = 150000, STEP_GOAL = 50000;
+/* The goals to pick from. The studies behind them are in STEP_WHY, checked January 1, 2027. */
+const STEP_PICKS = [[50000, 'About 7,000 a day. The best-backed goal for health.'], [60000, 'About 8,500 a day. Linked to keeping lost weight off.'], [70000, '10,000 a day. Where the benefit levels off under age 60.']];
+const STEP_WHY = [
+  ['7,000 steps a day went with a 47% lower risk of dying early than 2,000, in a review of 57 studies.', 'Lancet Public Health, 2025', 'https://pubmed.ncbi.nlm.nih.gov/40713949/'],
+  ['Under age 60, the benefit kept growing up to 8,000 to 10,000 a day. At 60 and over, it leveled off at 6,000 to 8,000.', 'Lancet Public Health, 2022', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9289978/'],
+  ['Uneven weeks are fine. In 13,547 older women, the total mattered, not how many days it was spread over.', 'British Journal of Sports Medicine, 2025', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12747423/'],
+  ['In 3,101 U.S. adults, getting 8,000 steps on only 1 or 2 days a week did nearly as well as 3 to 7 days.', 'JAMA Network Open, 2023', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10051082/'],
+  ['In 14 weight-loss trials, more steps went with keeping more weight off. The authors suggest about 8,500 a day.', 'A 2026 review', 'https://www.mdpi.com/1660-4601/23/4/522'],
+  ['A brisk walk is about 100 steps a minute, so 10 minutes adds about 1,000.', 'British Journal of Sports Medicine, 2018', 'https://pubmed.ncbi.nlm.nih.gov/29858465/']
+];
+
+/* ----- the numbers ----- */
+const num0 = n => fmt(n, ''), aDay = g => num0(Math.round(g / 7 / 500) * 500), stepsOn = d => has(S.steps[d]) ? S.steps[d] : null, anySteps = () => Object.keys(S.steps).length > 0;
+/* "8,432" or "8432". Empty is null, and anything that isn't a step count is undefined. */
+function readSteps(t) { const s = String(t || '').replace(/[,\s]/g, ''); if (!s) return null; const n = /^\d+(\.\d+)?$/.test(s) ? Math.round(+s) : NaN; return n >= 0 && n <= STEP_MAX ? n : undefined; }
+/* A changed goal counts from that week on, so older weeks are still judged by the goal they had */
+const stepGoalFor = from => { const h = S.stepGoals.filter(x => x.from <= from).pop(); return h ? h.g : STEP_GOAL; };
+async function setStepGoal(g) {
+  const w0 = weekStart(dayKey()), log = S.stepGoals.length || anySteps() ? [...(S.stepGoals.length ? S.stepGoals : [{ from: '2000-01-01', g: STEP_GOAL }]).filter(x => x.from < w0), { from: w0, g }] : [{ from: '2000-01-01', g }];
+  if (!await kv.set('stepGoals', log) && !DB.memory) return false; S.stepGoals = log; return true;
+}
+/* Steps and water are both kept as one number for each day. One save at a time, so two quick ones can't undo each other.
+   "days" is the change, or a function that works it out from what's there. A null takes the day out. */
+let dayLine = Promise.resolve(true);
+const saveDays = (key, days) => dayLine = dayLine.then(async () => {
+  const all = { ...S[key] }, now = typeof days === 'function' ? days(all) : days; for (const d in now) if (has(now[d])) all[d] = now[d]; else delete all[d];
+  if (!await kv.set(key, all) && !DB.memory) return false; S[key] = all; return true;
+}).catch(() => false);
+const saveSteps = days => saveDays('steps', days);
+function stepWeek(from) {
+  const t = dayKey(), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(from, i)), got = days.filter(d => stepsOn(d) !== null), steps = got.reduce((s, d) => s + S.steps[d], 0);
+  return { from, all: days, now: from === weekStart(t), days: got.length, steps, goal: stepGoalFor(from), avg: got.length ? steps / got.length : 0, blank: days.filter(d => d < t && stepsOn(d) === null).length };
+}
+/* every week since the first one typed in, oldest first */
+function stepWeeks() { const k = Object.keys(S.steps).sort()[0], out = []; if (!k) return out; for (let d = weekStart(k), w0 = weekStart(dayKey()); d <= w0; d = addDays(d, 7)) out.push(stepWeek(d)); return out; }
+const md = d => showDay(d, { month: 'short', day: 'numeric' });
+const weekName = from => { const w0 = weekStart(dayKey()), end = addDays(from, 6); return from === w0 ? 'This week' : from === addDays(w0, -7) ? 'Last week' : `${md(from)} to ${from.slice(0, 7) === end.slice(0, 7) ? dayDate(end).getDate() : md(end)}${daysBetween(from, w0) > 300 ? `, ${end.slice(0, 4)}` : ''}`; };
+/* What's left, in a day's worth of steps. A day he hasn't typed in yet can still add to it. */
+function stepSay(w) {
+  const t = dayKey(), left = w.goal - w.steps, a = `About ${num0(Math.round(w.avg / 10) * 10)} a day.`;
+  if (!w.now) return !w.days ? 'Nothing typed in for this week yet.' : left <= 0 ? `Goal hit${-left >= 500 ? `, with ${num0(-left)} extra` : ''}. ${a}` : `${num0(left)} short of your goal. ${a}`;
+  if (!anySteps()) return `Type in a day to start. ${num0(w.goal)} a week is about ${aDay(w.goal)} a day.`;
+  const n = 6 - dayDate(t).getDay() + (stepsOn(t) === null ? 1 : 0), each = Math.ceil(left / Math.max(1, n) / 100) * 100;
+  if (left <= 0) return `You hit your goal${n ? `, with ${count(n, 'day')} to go` : ''}.`;
+  if (!n) return `${num0(left)} short this week. A new week starts tomorrow.`;
+  return each > 15000 ? `${num0(left)} to go. That's a lot for ${n > 1 ? `${n} days` : 'one day'}, so just do what you can. Every 1,000 counts.` : n === 1 ? `${num0(left)} to go, and ${stepsOn(t) === null ? 'today' : 'tomorrow'} is the last day.` : `${num0(left)} to go. That's about ${num0(each)} a day through Saturday.`;
+}
+
+/* ----- the screens ----- */
+function stepTop(w) {
+  const t = dayKey(), hi = Math.max(w.goal / 7 * 1.25, ...w.all.map(d => stepsOn(d) || 0)), first = Object.keys(S.steps).sort()[0];
+  return `<div class="calh"><button class="rnd" data-a="stepWeek" data-n="-1" aria-label="Week before">${ICON.back}</button><h2>${esc(weekName(w.from))}</h2><button class="rnd" data-a="stepWeek" data-n="1" aria-label="Next week"${w.now ? ' disabled' : ''}>${ICON.next}</button></div>
+  <div class="cal"><span><strong>${num0(w.steps)}</strong> <span class="u">steps</span></span><span class="sub">of ${num0(w.goal)}</span></div><div class="fill" style="--x:#fff"><i style="width:${clamp(w.steps / w.goal * 100, 0, 100).toFixed(1)}%"></i></div>
+  <p>${stepSay(w)}</p>${w.now && w.blank && first && first < t && w.days ? `<p class="quiet">${w.blank === 1 ? '1 day is' : `${w.blank} days are`} still blank this week.</p>` : ''}
+  <div class="sbars">${w.all.map(d => { const n = stepsOn(d); return `<button data-a="stepDay" data-d="${d}"${d > t ? ' disabled' : ''}${d === t ? ' aria-current="date"' : ''} aria-label="${esc(showDay(d, { weekday: 'long', month: 'long', day: 'numeric' }))}, ${n === null ? 'blank' : `${num0(n)} steps`}"><span class="v">${n === null ? '' : tight(n)}</span><span class="b"><i style="height:${n ? Math.max(3, n / hi * 100).toFixed(1) : 0}%"></i></span><span class="d">${esc(showDay(d, { weekday: 'narrow' }))}</span></button>`; }).join('')}</div>`;
+}
+const stepInput = (d, say) => `<input id="st_${d}"${say ? ` aria-label="${say}"` : ''} type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="Add" value="${stepsOn(d) === null ? '' : num0(stepsOn(d))}" data-i="step" data-c="step" data-d="${d}" aria-describedby="stErr">`;
+const stepRowHTML = (d, t) => `<div class="strow"><label for="st_${d}"><b>${d === t ? 'Today' : d === addDays(t, -1) ? 'Yesterday' : esc(showDay(d, { weekday: 'long' }))}</b><span class="quiet">${esc(md(d))}</span></label>${stepInput(d)}</div>`;
+/* the average week, the busiest and the slowest. Only weeks with all 7 days typed in, so a half-typed one doesn't look slow. */
+function stepPast() {
+  const all = stepWeeks(), ws = all.slice(chartWide() < 300 ? -6 : -8), done = all.filter(w => !w.now && w.days), full = done.filter(w => w.days === 7), was = all[all.length - 2], before = all[all.length - 3]; if (!all.length) return '';
+  const hit = done.filter(w => w.steps >= w.goal).length; let run = 0; for (let i = done.length - 1; i >= 0 && done[i].steps >= done[i].goal; i--) run++;
+  /* this also shows on Progress, where the arrows at the top turn the calendar. There, a button goes straight to last week. */
+  const here = S.view === 'steps', gap = !here && !(was && was.days) ? `<button class="btn alt" data-a="openWeek" data-d="${addDays(weekStart(dayKey()), -7)}">Fill in last week</button>` : '';
+  const say = was && was.days ? `Last week: <b>${num0(was.steps)} steps</b>${was.days < 7 ? ` over ${count(was.days, 'day')}` : ''}.${before && before.days ? ` That's ${moreLess(pctOf(was.avg, before.avg))} the week before${was.days < 7 || before.days < 7 ? ', day for day' : ''}.` : ''}` : all.length < 2 ? `Your history starts here.${here ? ' Know your older weeks? Use the arrows at the top to go back and type them in.' : ''}` : `Last week is blank.${here ? ' Use the arrows at the top to go back and fill it in.' : ''}`;
+  const v = full.map(w => w.steps), n = S.p.weeks || 6, rows = [...all].reverse().filter(w => w.days);
+  return `<div class="panel stack"><h2>Week by week</h2>${ws.length > 1 ? barsHTML(ws, 'steps', '--brand', stepGoalFor(weekStart(dayKey())), 'Steps') : ''}<p>${say}</p>${gap}${v.length > 1 ? `<div class="trio plain"><div><span class="k">Average</span><b>${num0(Math.round(v.reduce((a, b) => a + b, 0) / v.length / 100) * 100)}</b></div><div><span class="k">Busiest</span><b>${num0(Math.max(...v))}</b></div><div><span class="k">Slowest</span><b>${num0(Math.min(...v))}</b></div></div>` : ''}${done.length ? `<p>Goal hit in ${hit} of ${count(done.length, 'week')}${run > 1 ? `, ${run} in a row` : ''}.</p>` : ''}${ws.length > 1 ? '<p class="foot">Each bar is a week, by the day it starts. The lighter one isn\'t over yet, and the dashed line is your goal.</p>' : ''}</div>
+  ${rows.length > 1 ? `<ul class="list">${rows.slice(0, n).map(w => `<li><button class="item" data-a="openWeek" data-d="${w.from}"><span><span class="nm">${esc(weekName(w.from))}</span><span class="st">${num0(Math.round(w.avg / 10) * 10)} a day${w.days < 7 ? `, ${w.days} of 7 days typed in` : ''}</span></span><span class="rt"><b>${num0(w.steps)}</b><span class="st">${w.steps >= w.goal ? '<span class="up">goal hit</span>' : w.now ? 'so far' : `${num0(w.goal - w.steps)} short`}</span></span></button></li>`).join('')}</ul>${rows.length > n ? '<button class="btn alt bare gap" data-a="moreWeeks">Show older weeks</button>' : ''}` : ''}`;
+}
+const stepGoalHTML = () => {
+  const g = stepGoalFor(weekStart(dayKey())), at = STEP_PICKS.find(x => x[0] === g), own = !at;
+  /* the choices fold away once he's picked one */
+  const open = S.p.pick || !S.stepGoals.length;
+  return `<h2>Your weekly goal</h2>${open ? '' : `<p><b>${num0(g)} steps.</b> ${at ? at[1] : `About ${aDay(g)} a day.`}</p>`}${!open ? '' : `<div class="picks" role="radiogroup" aria-label="Weekly goal">${STEP_PICKS.map(([n, t]) => `<button type="button" role="radio" aria-checked="${n === g}" data-a="stepGoal" data-n="${n}"><i></i><span><b>${num0(n)} steps</b><span class="quiet">${t}</span></span></button>`).join('')}</div>
+  <form class="strow own" data-s="stepOwn"><label for="st_own"><b>My own goal</b><span class="quiet">Steps for the whole week</span></label><input id="st_own" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="55,000" value="${own ? num0(g) : ''}" data-c="stepOwn"></form><p class="err" id="sgErr" role="alert"></p>`}
+  ${open ? '' : '<button class="btn alt" data-a="stepPick">Change my goal</button>'}<button class="more" data-a="stepWhy" aria-expanded="${!!S.p.why}">See the studies${ICON.down}</button>${S.p.why ? `<ul class="why">${STEP_WHY.map(([t, n, u]) => `<li>${esc(t)} ${linkTo(u, n)}</li>`).join('')}</ul><p class="foot">Most of these followed people over time. They show a strong link, not proof.</p>` : ''}`;
+};
+V.steps = () => {
+  const t = dayKey(), w0 = weekStart(t), from = S.p.w && S.p.w <= w0 ? S.p.w : w0, w = stepWeek(from), open = w.all.filter(d => d <= t).reverse(), blank = open.filter(d => stepsOn(d) === null).length;
+  return top_('Steps') + `<section class="hero stack" id="stepTop">${stepTop(w)}</section>
+  <div class="panel"><h2>${w.now ? 'Type your steps' : `Steps for ${esc(weekName(from).replace('Last', 'last'))}`}</h2><p class="quiet">${isIOS ? 'Your iPhone counts them when you carry it. Open the Health app and tap Steps.' : 'Use the number from your phone or watch.'} They don't change your calories.</p><div class="strows">${open.map(d => stepRowHTML(d, t)).join('')}</div><p class="err" id="stErr" role="alert"></p>
+  ${blank > 1 ? (S.p.fill ? `<form class="stack fillw" data-s="stepFill">${field('st_avg', 'Average steps a day', '', { num: 1, ph: '7,500' })}<p class="hint">${isIOS ? 'The Health app shows this at the top of its week view. ' : ''}It goes into the ${blank} blank days.</p><p class="err" id="sfErr" role="alert"></p><button class="btn alt">Fill in the blank days</button></form>` : '<button class="more" data-a="stepFillOn">Fill in the week with one number</button>') : ''}</div>
+  <div class="panel goalp" id="stepGoals">${stepGoalHTML()}</div><div id="stepPast">${stepPast()}</div>`;
+};
+/* ----- the card on the Water & steps tab: the week at a glance, and one box ----- */
+/* On a Sunday the new week starts at zero, so Saturday's number, typed that morning, shows up here */
+const stepsLast = () => { const t = dayKey(), w = weekStart(t) === t && stepWeek(addDays(t, -7)); return w && w.days ? `<p class="say">Last week: <b>${num0(w.steps)}</b> of ${num0(w.goal)}.${w.steps >= w.goal ? ' Goal hit!' : ''}</p>` : ''; };
+const stepsNow = () => { const w = stepWeek(weekStart(dayKey())); return `<p class="stat"><b>${num0(w.steps)}</b> <span>of ${num0(w.goal)} this week</span></p><div class="fill"><i style="width:${clamp(w.steps / w.goal * 100, 0, 100).toFixed(1)}%"></i></div><p class="say">${stepSay(w)}</p>${stepsLast()}`; };
+const stepBox = (d, name) => `<label class="stbox" for="st_${d}"><span>${name}</span>${stepInput(d, `Steps ${name.toLowerCase()}`)}</label>`;
+/* Yesterday gets a box too while it's blank, because he often types it the next morning. Today's box stays on the right either way. */
+function stepsCard() {
+  const t = dayKey(), y = addDays(t, -1), late = stepsOn(y) === null && Object.keys(S.steps).some(d => d < y);
+  return `<section class="panel stepc${late ? ' late' : ''}" id="stepsCard"><div class="cardh"><h2>Steps</h2><button class="lnk" data-a="toSteps">Goal and history${ICON.next}</button></div>
+  <div class="stnow" id="stepsNow">${stepsNow()}</div><div class="stboxes">${late ? stepBox(y, 'Yesterday') : ''}${stepBox(t, 'Today')}</div><p class="err" id="stErr" role="alert"></p>
+  <p class="foot">${isIOS ? 'Steps are in the Health app. They don\'t change calories.' : 'From your phone or watch. Steps don\'t change calories.'}</p></section>`;
+}
+/* typing changes the numbers around the boxes, never the boxes, so the keyboard stays up. d is the day that was just saved. */
+function stepsMoved(d) {
+  if (S.view === 'track') {
+    const el = $('#stepsNow'), box = d && $('#st_' + d), was = el && $('.fill i', el).style.width; if (!el) return;
+    el.innerHTML = stepsNow(); const bar = $('.fill i', el), to = bar.style.width; bar.style.width = was; bar.offsetWidth; bar.style.width = to;
+    /* typed on the Steps screen, and saved a moment after he tapped Back */
+    if (box && box !== document.activeElement) box.value = stepsOn(d) === null ? '' : num0(stepsOn(d)); return;
+  }
+  if (['goals', 'progress'].includes(S.view) && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return redraw(); if (S.view !== 'steps') return;
+  const t = dayKey(), w0 = weekStart(t), a = $('#stepTop'), b = $('#stepPast'); if (a) a.innerHTML = stepTop(stepWeek(S.p.w && S.p.w <= w0 ? S.p.w : w0)); if (b) b.innerHTML = stepPast();
+  /* typed on the tab, and saved a moment after this screen opened */
+  const box = d && $('#st_' + d); if (box && box !== document.activeElement) box.value = stepsOn(d) === null ? '' : num0(stepsOn(d));
+}
+After.steps = () => { const d = S.p.type; if (!d) return; S.p.type = null; const el = $('#st_' + d); if (el) el.focus(); };
+const stepsNav = () => navRow('toSteps', 'steps', 'Steps', anySteps() ? `${num0(stepWeek(weekStart(dayKey())).steps)} of ${num0(stepGoalFor(weekStart(dayKey())))} this week` : 'Your week, your goal and your history');
+const stepProgress = () => anySteps() ? `<button class="btn gapb" data-a="typeSteps">${ICON.steps}Type in steps</button>${stepPast()}` : `<div class="panel center"><p><b>No steps yet.</b></p><p class="quiet">Type in a day and your weeks show up here.</p><button class="btn" data-a="typeSteps" style="margin-top:14px">Type in steps</button></div>`;
+
+/* ----- what taps and typing do ----- */
+let stepTimer = 0;
+const keepSteps = async (d, n) => { if (stepsOn(d) === n) return true; const ok = await saveSteps({ [d]: n }); if (ok) { savedNow(); askToKeep(); stepsMoved(d); } else notSaved('Your steps aren\'t saved.'); return ok; };
+/* saves while he types, so closing the app right after can't lose it */
+I.step = b => { clearTimeout(stepTimer); const d = b.dataset.d, n = readSteps(b.value); if (n !== undefined) { $('#stErr').textContent = ''; stepTimer = setTimeout(() => keepSteps(d, n), 400); } };
+Object.assign(C, {
+  async step(b) {
+    clearTimeout(stepTimer); const d = b.dataset.d, n = readSteps(b.value), e = $('#stErr'); if (n === undefined) { if (e) e.textContent = 'Type a number of steps, like 8,432.'; return; }
+    if (e) e.textContent = ''; b.value = n === null ? '' : num0(n); await keepSteps(d, n);
+  },
+  stepOwn() { F.stepOwn(); }
+});
+Object.assign(F, {
+  async stepOwn() {
+    const n = readNum(String($('#st_own').value).replace(/[,\s]/g, '')), e = $('#sgErr'); if (!$('#st_own').value.trim()) return; if (!has(n) || n < 7000 || n > 300000) { e.textContent = 'Type a weekly goal from 7,000 to 300,000.'; return; }
+    await A.stepGoal({ dataset: { n: Math.round(n) } });
+  },
+  async stepFill() {
+    const n = readSteps($('#st_avg').value), e = $('#sfErr'); if (!n) { e.textContent = 'Type your average steps a day, like 7,500.'; return; }
+    const t = dayKey(), w0 = weekStart(t), from = S.p.w && S.p.w <= w0 ? S.p.w : w0, l = stepWeek(from).all.filter(d => d <= t && stepsOn(d) === null); if (!l.length) return;
+    if (!await saveSteps(Object.fromEntries(l.map(d => [d, n])))) return notSaved('Your steps aren\'t saved.'); S.p.fill = false; redraw(); toast(`Filled in ${count(l.length, 'day')}.`, 'Undo', async () => { await saveSteps(Object.fromEntries(l.map(d => [d, null]))); redraw(); });
+  }
+});
+Object.assign(A, {
+  /* from Progress to the card on the Water & steps tab, with the cursor in today's box while it's empty */
+  typeSteps() { A.tab({ dataset: { v: 'track' } }); const t = dayKey(), c = $('#stepsCard'); if (!c) return; if (stepsOn(t) === null) $('#st_' + t).focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest' }); },
+  toSteps(b) { const d = okDay(b.dataset.d) ? b.dataset.d : dayKey(); go('steps', { w: weekStart(d), type: b.dataset.d && stepsOn(d) === null ? d : null }); },
+  stepWeek(b) { const w0 = weekStart(dayKey()), at = S.p.w && S.p.w <= w0 ? S.p.w : w0, to = addDays(at, 7 * +b.dataset.n); if (to > w0) return; S.p.w = to; S.p.fill = false; redraw(); refocus(`[data-a=stepWeek][data-n="${b.dataset.n}"]:not([disabled])`, '[data-a=stepWeek]:not([disabled])'); },
+  openWeek(b) { const w = b.dataset.d; if (S.view !== 'steps') return go('steps', { w }); S.p.w = w; S.p.fill = false; draw(); scrollTo(0, 0); },
+  stepDay(b) { const el = $('#st_' + b.dataset.d); if (el) el.focus(); },
+  stepFillOn() { S.p.fill = true; redraw(); const el = $('#st_avg'); if (el) el.focus(); },
+  stepWhy() { S.p.why = !S.p.why; $('#stepGoals').innerHTML = stepGoalHTML(); refocus('[data-a=stepWhy]'); },
+  stepPick() { S.p.pick = true; $('#stepGoals').innerHTML = stepGoalHTML(); refocus('#stepGoals [aria-checked=true]', '#stepGoals [role=radio]'); },
+  moreWeeks() { S.p.weeks = (S.p.weeks || 6) + 12; redraw(); },
+  async stepGoal(b) { const n = +b.dataset.n; if (n === stepGoalFor(weekStart(dayKey())) && S.stepGoals.length) { S.p.pick = false; return redraw(); } if (!await setStepGoal(n)) return notSaved('Your goal didn\'t change.'); S.p.pick = false; redraw(); toast(`Goal set to ${num0(n)} steps a week.`); }
+});
+/* a backup's days, checked one by one */
+const cleanDays = (o, max, round) => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const d of Object.keys(o)) if (okDay(d) && typeof o[d] === 'number' && o[d] >= 0 && o[d] <= max) r[d] = round(o[d]); return r; };
+const cleanSteps = o => cleanDays(o, STEP_MAX, Math.round);
+const cleanStepGoals = l => (Array.isArray(l) ? l : []).filter(x => x && okDay(x.from) && typeof x.g === 'number' && x.g >= 7000 && x.g <= 300000).map(x => ({ from: x.from, g: Math.round(x.g) })).sort((a, b) => a.from < b.from ? -1 : 1);
+
+/* ================= 13i. New in 2.6: water, one button that fills a gallon ================= */
+/* Ounces by the day, from any drink. Like steps, it never touches calories. */
+Object.assign(ICON, { undo: svg('<path d="M8.500 4.800 4.300 9l4.200 4.200M4.300 9h9.700a5.100 5.100 0 0 1 0 10.200H9"/>'), water: svg('<path d="M12 3.200c3.400 3.900 6.300 7.200 6.300 10.900a6.300 6.300 0 0 1-12.600 0C5.700 10.400 8.600 7.100 12 3.200z"/><path d="M9 14.200a3.100 3.100 0 0 0 2.800 3.100"/>') });
+const WATER_MAX = 500, GALLON = 128, CUP_BASE = 16;
+/* sizes the - and + buttons step through. Any other amount can be typed. */
+const CUP_SIZES = [[4, 'Half a cup'], [8, 'A cup'], [12, 'A can'], [16, 'A pint'], [16.9, 'A water bottle'], [20, 'A soda bottle'], [24, 'Three cups'], [32, 'A quart'], [40, 'A big tumbler'], [64, 'Half a gallon']];
+/* The studies and guidelines behind the goals, checked January 1, 2027 */
+const WATER_WHY = [
+  ['U.S. guidelines are built on what well-hydrated people drink: about 101 oz a day for men and 74 for women. Food adds a bit more.', 'National Academies, 2005', 'https://www.nationalacademies.org/read/10925/chapter/6'],
+  ['Europe goes lower: about 68 oz a day from drinks for men and 54 for women.', 'Europe\'s food agency, in a 2015 review', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4473081/table/Tab1'],
+  ['Neither one is a minimum. For most healthy people, thirst is a good guide, and coffee, tea, milk and soda all count.', 'National Academies', 'https://www.nationalacademies.org/news/report-sets-dietary-intake-levels-for-water-salt-and-potassium-to-maintain-health-and-reduce-chronic-disease-risk'],
+  ['In 3 small trials, adults who drank about 17 oz of water before meals lost more weight.', 'JAMA Network Open, 2024', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11589796/'],
+  ['But across 8 trials put together, drinking more water didn\'t clearly change weight.', 'Nutrients, 2024', 'https://pubmed.ncbi.nlm.nih.gov/38612997/'],
+  ['Working in the heat, drink 8 oz every 15 to 20 minutes, and never more than 48 oz in an hour. Too much too fast can drop the salt in your blood, and that\'s an emergency.', 'CDC, 2017', 'https://stacks.cdc.gov/view/cdc/45851']
+];
+
+/* ----- the numbers ----- */
+const ozOf = x => plainNum(x, 1), tenth = x => Math.round(x * 10) / 10, waterOn = d => has(S.water[d]) ? S.water[d] : null, anyWater = () => Object.keys(S.water).length > 0, myCup = () => S.cup || CUP_BASE, cupIs = n => (CUP_SIZES.find(x => x[0] === n) || [0, 'My own size'])[1];
+const waterSex = () => S.profile && ['m', 'f'].includes(S.profile.sex) ? S.profile.sex : '';
+const A_GALLON = [GALLON, 'A full gallon. More than the guidelines ask for.'];
+const waterPicks = () => [...(({
+  m: [[100, 'About 13 cups. What U.S. guidelines say for men.'], [68, 'About 8 and a half cups. What Europe says for men.']],
+  f: [[75, 'About 9 cups. What U.S. guidelines say for women.'], [54, 'About 7 cups. What Europe says for women.']]
+})[waterSex()] || [[100, 'About 13 cups. What U.S. guidelines say for men.'], [75, 'About 9 cups. What U.S. guidelines say for women.']]), A_GALLON];
+const waterBase = () => waterSex() === 'm' ? 100 : 75;
+/* A changed goal counts from that day on, so older days are still judged by the goal they had */
+const waterGoalFor = d => { const h = S.waterGoals.filter(x => x.from <= d).pop(); return h ? h.g : waterBase(); };
+async function setWaterGoal(g) {
+  const t = dayKey(), log = S.waterGoals.length || anyWater() ? [...(S.waterGoals.length ? S.waterGoals : [{ from: '2000-01-01', g: waterBase() }]).filter(x => x.from < t), { from: t, g }] : [{ from: '2000-01-01', g }];
+  if (!await kv.set('waterGoals', log) && !DB.memory) return false; S.waterGoals = log; return true;
+}
+/* "16", "16.9", "16 oz" or "1,000". Empty is null, and anything that isn't an amount is undefined. */
+function readOz(t, max = WATER_MAX) { const s = String(t || '').replace(/(fl\.?)?\s*oz\.?\s*$/i, '').trim(), n = readNum(s); return !s ? null : n !== null && n <= max ? tenth(n) : undefined; }
+/* an amount for the button: 1 to 128 oz */
+const readCup = t => { const n = readOz(t, GALLON); return n >= 1 ? n : 0; };
+/* averages use finished days only, because today isn't over yet */
+function waterWeek(from) {
+  const t = dayKey(), all = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(from, i)), done = all.filter(d => d < t && waterOn(d) !== null);
+  return { from, all, now: from === weekStart(t), days: done.length, avg: done.length ? done.reduce((s, d) => s + S.water[d], 0) / done.length : 0 };
+}
+function waterWeeks() { const k = Object.keys(S.water).sort()[0], out = []; if (!k) return out; for (let d = weekStart(k), w0 = weekStart(dayKey()); d <= w0; d = addDays(d, 7)) out.push(waterWeek(d)); return out; }
+const cupsText = oz => oz < 3 ? 'less than half a cup' : oz < 6 ? 'about half a cup' : `about ${count(Math.round(oz / 8), 'cup')}`;
+function waterSay(d) {
+  const t = dayKey(), n = waterOn(d), g = waterGoalFor(d), left = tenth(g - (n || 0));
+  if (n !== null && n > 250) return 'That\'s a lot for one day. Spread it out, and never drink more than 48 oz in an hour.';
+  if (left <= 0) return d === t ? 'You hit your goal today.' : 'Goal hit.';
+  return d === t ? (n ? `${ozOf(left)} oz to go, ${cupsText(left)}.` : `Your goal is ${ozOf(g)} oz, ${cupsText(g)}.`) : n === null ? 'Nothing typed in for this day.' : `${ozOf(left)} oz short of your goal.`;
+}
+
+/* ----- the jug: one gallon, drawn to scale ----- */
+/* In drawing units: the outline, the hole in the handle, and where full and empty sit. JUG_AIR is the open space over the neck, so a splash can leave that way but never through a wall. JUG_MID is where the stream falls. */
+const JUG = 'M76 16V33C76 52 16 64 16 112V248a22 22 0 0 0 22 22H162a22 22 0 0 0 22-22V124C184 86 170 50 142 45C126 42 116 42 116 32V16Z', JUG_HOLE = 'M139 69C155 72 163 97 163 121C163 130 154 133 147 127L134 116C126 109 122 98 124 84C125 74 130 67 139 69Z', JUG_AIR = 'M76 16L30 -60H162L116 16Z', JUG_TOP = 50, JUG_LOW = 270, JUG_MID = 96;
+/* a goal over a gallon gets a bigger jug, a quart at a time */
+const jugMax = g => Math.max(GALLON, Math.ceil(g / 32) * 32);
+/* past the top mark the water creeps up the neck */
+const jugY = (n, max) => n <= max ? JUG_LOW - (JUG_LOW - JUG_TOP) * n / max : JUG_TOP - 14 * (1 - Math.exp((max - n) / 60));
+/* The stream starts a little over the neck and falls faster and faster: where it is after s seconds, and how long it takes to get to y */
+const SPOUT = -36, fallAt = s => s > 0 ? SPOUT + 700 * s + 2500 * s * s : SPOUT, fallTo = y => (Math.sqrt(490000 + 1e4 * (y - SPOUT)) - 700) / 5000;
+/* The number, and the small line under it. That line steps lower when the water would come to rest right across it. */
+const NUM_Y = 208, ofY = (n, max) => { const y = jugY(n, max); return y > 217 && y < 240 ? 258 : 235; };
+function jugSVG(n, g) {
+  const max = jugMax(g), gy = jugY(g, max), [a, b] = ozOf(n).split('.'), d = `M-4 290V${jugY(n, max).toFixed(1)}H204V290Z`, marks = []; for (let m = 32; m <= max; m += 32) marks.push([m % GALLON ? m : `${m / GALLON} gal`, jugY(m, max)]);
+  /* Everything is written twice, white for the glass and dark for the water. The water's own shape decides which one shows, so it flips right at the surface. A goal line at the height of the number leaves a gap for it. */
+  const words = id => `<path d="M10 ${gy.toFixed(1)}${gy > 156 && gy < 262 ? `H40M160 ${gy.toFixed(1)}` : ''}H190" class="gl"/><text x="100" y="${NUM_Y}" class="n"${id}><tspan>${a}</tspan><tspan class="dec">${b ? '.' + b : ''}</tspan></text><text x="100" y="${ofY(n, max)}" class="of">of ${ozOf(g)} oz</text>`;
+  return `<svg class="jugp" viewBox="-54 -6 244 280" aria-hidden="true"><defs><clipPath id="jugIn"><path d="${JUG}${JUG_HOLE}${JUG_AIR}" clip-rule="evenodd"/></clipPath><clipPath id="jugWet"><path class="wave" d="${d}"/></clipPath><linearGradient id="jugG" x1="0" y1="0" x2="0" y2="1"><stop/><stop offset="1"/></linearGradient><linearGradient id="jugS" gradientUnits="userSpaceOnUse" x1="0" y1="${SPOUT}" x2="0" y2="-4"><stop stop-opacity="0"/><stop offset="1"/></linearGradient><linearGradient id="jugR"><stop stop-opacity=".22"/><stop offset=".16" stop-opacity="0"/><stop offset=".8" stop-opacity="0"/><stop offset="1" stop-opacity=".26"/></linearGradient></defs>
+  <path class="glass" d="${JUG}${JUG_HOLE}" fill-rule="evenodd"/><path class="rim back" d="M70 8a26 6 0 0 1 52 0"/><g clip-path="url(#jugIn)"><g class="dry">${words(' id="jugN"')}</g><path class="far"/><path class="fall" fill="url(#jugS)"/><path class="wave wet" d="${d}" fill="url(#jugG)"/><path class="bub"/><path d="M16 16H184V290H16Z" fill="url(#jugR)"/><g class="wets" clip-path="url(#jugWet)">${words('')}</g><path class="drop"/></g>
+  <path class="shine" d="M31 122V236M35 102Q41 89 53 80"/><path class="rim" d="M76 19V33${JUG.slice(JUG.indexOf('C'), JUG.lastIndexOf('V'))}V19${JUG_HOLE}M70 8a26 6 0 0 0 52 0v7a26 6 0 0 1-52 0z"/><path class="drop"/>
+  ${marks.map(([t, y]) => `<path class="mk" d="M-2 ${y.toFixed(1)}h10"/><text class="ml" x="-8" y="${(y + 5).toFixed(1)}">${t}</text>`).join('')}</svg>`;
+}
+const bigFirst = t => t.replace(/^./, c => c.toUpperCase());
+const galText = n => n > 250 ? 'That\'s a lot for one day. Spread it out, and never drink more than 48 oz in an hour.' : !n ? 'Press the button after each drink' : n < 32 ? bigFirst(`${cupsText(n)} so far`) : n > GALLON ? 'Over a gallon' : n === GALLON ? 'A full gallon' : bigFirst(`${n % 32 ? 'over ' : ''}${['a quarter gallon', 'half a gallon', 'three quarters of a gallon'][Math.floor(n / 32) - 1]} so far`);
+const TICK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m7.300 12.500 3.200 3.100 6.200-6.700"/></svg>';
+const toGo = (n, g, show = ozOf) => n >= g ? TICK + 'You hit your goal' : `${show(tenth(g - n))} oz to go`;
+
+/* ----- the water moves -----
+   Water in a jug sways in a few simple waves at once. Each one swings at its own speed and dies down by itself, and the stream keeps pushing them.
+   One loop draws all of it. It stops when the water is still, when the card is gone and when the phone is put away. The walls are at 16 and 184, 168 apart. */
+const WAVES = [1, 2, 3, 4, 5, 6, 7, 8, 9], WAVE_X = Array.from({ length: 27 }, (x, i) => i * 8 - 4), swing = (k, x) => Math.cos(k * Math.PI * (x - 16) / 168), SWING = WAVES.map(k => WAVE_X.map(x => swing(k, x))), PUSH = WAVES.map(k => swing(k, JUG_MID));
+/* 16 oz takes one second, and twice as much only a fifth of a second longer */
+const pourTime = n => clamp(1 + .2 * Math.log2(n / 16), .7, 1.6), rand = (a, b) => a + Math.random() * (b - a), flat = () => WAVES.map(() => 0);
+/* Runs each time the card is drawn. The water is already where it belongs, so it only sways for a moment. Everything about it is kept on the card, so it's gone when the card is. */
+function waterReady() {
+  const el = $('#waterCard'); if (!el) return;
+  const d = el.dataset.day, goal = waterGoalFor(d), n = waterOn(d) || 0, [fly, out] = $$('.drop', el);
+  const w = el.tank = { el, goal, max: jugMax(goal), to: n, now: n, n, told: n, done: true, speed: 0, way: null, falls: [], hit: 0, off: 0, a: flat(), v: flat(), side: 44, drops: [], bubs: [], t: 0, ms: 0, raf: 0, quiet: 0, fly, out, nums: $$('.n', el), small: $$('.of', el), ofy: ofY(n, jugMax(goal)), wave: $$('.wave', el), far: $('.far', el), fall: $('.fall', el), bub: $('.bub', el), say: $('#waSay'), gal: $('#waGal'), live: $('#waLive') };
+  if (n && !calm()) { w.v[0] = 40; w.v[1] = 14; tankRun(w); }
+}
+const tankRun = w => { if (!w.raf) { w.ms = performance.now(); w.raf = requestAnimationFrame(ms => tankStep(w, ms)); } };
+/* Sends the water to a new total. A press while it's still filling only moves where it's heading, and the stream stays on. "wait" holds a new stream back for a moment. */
+function tankTo(w, n, wait = 0) {
+  if (!w || n === w.to) return; const more = n > w.to, tap = w.falls.find(f => f.off === Infinity); w.to = n; w.done = false; w.quiet = 0; if (calm() || document.hidden) return tankRest(w);
+  if (n > w.now && tap) { if (!w.hit) tankWay(w, pourTime(n - w.now), clamp(w.speed, 0, 400)); }
+  else if (n > w.now && more) { if (w.way && w.way.to < w.way.from) w.way = null; w.hit = w.t + wait + fallTo(jugY(w.now, w.max)); w.falls.push({ on: w.t + wait, off: Infinity, r: 6.5 }); }
+  else { if (tap) tap.off = w.t; w.hit = 0; w.v[0] += 22; tankWay(w, clamp(.45 + Math.abs(n - w.now) / 90, .45, 1.3), 0); }
+  tankRun(w);
+}
+/* The way there starts at the speed the water already has, so nothing jerks, and ends on the exact number. The stream is shut off a little early, so its tail lands right then. */
+function tankWay(w, len, speed) { const d = w.to - w.now, v = speed * len; w.way = { t: w.t, len, from: w.now, to: w.to, v0: d > 0 ? Math.min(v, d * 2.5) : v, v1: d > 0 ? d * .5 : 0 }; w.off = w.t + len - fallTo(jugY(w.to, w.max)); }
+const spray = (w, n, y, up, wide, out = false) => { while (n-- > 0) w.drops.push({ x: JUG_MID + rand(-8, 8), y, vx: rand(-wide, wide), vy: rand(-up, -up * .4), r: rand(1.3, 3.6), age: 0, out }); };
+/* One picture: move everything a little, draw it, and ask for the next one. A long gap, like coming back to the app, counts as one short step. */
+function tankStep(w, ms) {
+  w.raf = 0; if (!w.el.isConnected) return; if (document.hidden) return tankRest(w);
+  const dt = clamp((ms - w.ms) / 1000, 0, .04); w.ms = ms; w.t += dt; w.quiet += dt; tankFill(w, dt); tankSway(w, dt); tankBits(w, dt);
+  const o = ofY(w.to, w.max); w.ofy = Math.abs(o - w.ofy) < .4 ? o : w.ofy + (o - w.ofy) * Math.min(1, dt * 9);
+  if (!w.way && !w.falls.length && !w.drops.length && !w.bubs.length && w.a.every((a, i) => w.size * Math.abs(a) < .12 && w.size * Math.abs(w.v[i]) < 1.2)) return tankRest(w);
+  tankDraw(w); tankRun(w);
+}
+function tankFill(w, dt) {
+  const was = w.now, y0 = jugY(was, w.max);
+  /* the stream reaches the water */
+  if (w.hit && w.t >= w.hit) { const d = w.to - was, len = Math.max(.35, pourTime(d) - fallTo(y0)), kick = clamp((JUG_LOW - y0) / 60, .3, 1); w.hit = 0; tankWay(w, len, d / len); w.side = -w.side; w.v = w.v.map((v, i) => v + kick * (PUSH[i] * 42 + (i ? 0 : w.side))); spray(w, 9, y0, 470, 150); }
+  const p = w.way; if (p) { const s = Math.min(1, (w.t - p.t) / p.len), d = p.to - p.from; w.now = s < 1 ? p.from + s * (p.v0 + s * (3 * d - 2 * p.v0 - p.v1 + s * (p.v0 + p.v1 - 2 * d))) : p.to; if (dt) w.speed = (w.now - was) / dt; if (s === 1) w.way = null; }
+  /* a small cheer out of the neck at the goal */
+  if (was < w.goal && w.now >= w.goal) spray(w, 18, 3, 450, 190, true);
+  for (const f of w.falls) if (f.off === Infinity && !w.hit) { f.r += (clamp(6 + w.speed / 40, 6.5, 9.5) - f.r) * dt * 8; if (w.t >= w.off) f.off = w.off; }
+  /* the tail lands with one last drop */
+  const y = jugY(w.now, w.max), left = w.falls.filter(f => w.t < f.off || fallAt(w.t - f.off) < y); if (left.length < w.falls.length) spray(w, 3, y, 520, 50); w.falls = left; w.lands = w.falls.some(f => fallAt(w.t - f.on) >= y); if (w.lands) w.quiet = 0;
+}
+/* The deeper the water, the faster it sways. The longer it's been left alone, the sooner it settles. */
+function tankSway(w, dt) {
+  const y = jugY(w.now, w.max), deep = JUG_LOW - y, hush = 1 + .08 * w.quiet * w.quiet, push = w.lands ? 90 * dt + rand(-310, 310) * Math.sqrt(dt) : 0;
+  WAVES.forEach((k, i) => { w.v[i] += PUSH[i] * push - (72 * k * Math.tanh(k * Math.PI * deep / 168) * w.a[i] + 2 * (.9 + .22 * k) * hush * w.v[i]) * dt; w.a[i] += w.v[i] * dt; });
+  /* smaller waves in shallow water and in the narrow neck */
+  w.size = deep / (deep + 12) * clamp((y - 12) / 100, .2, 1); w.up = WAVE_X.map((x, i) => w.size * w.a.reduce((s, a, k) => s + a * SWING[k][i], 0)); w.top = w.up.map(u => y + u);
+}
+const topAt = (w, x) => w.top[clamp(Math.round((x + 4) / 8), 0, 26)];
+/* Droplets fly up and fall back. Bubbles are pushed down and rise. */
+function tankBits(w, dt) {
+  const y = topAt(w, JUG_MID); if (w.lands && Math.random() < dt * 34) spray(w, 1, y, 440, 120);
+  if (w.lands && JUG_LOW - y > 10 && w.bubs.length < 80) for (let i = 0; i < 2; i++) if (Math.random() < dt * 30) w.bubs.push({ x: JUG_MID + rand(-9, 9), y: y + rand(4, 12), vx: rand(-60, 60), vy: rand(90, 260), r: rand(1, 3.2) });
+  w.drops = w.drops.filter(o => { o.vy += 1500 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.age += dt; if (o.y < 2) o.out = true; return o.out ? o.age < .95 : (o.vy < 0 || o.y < topAt(w, o.x)) && Math.abs(o.x - JUG_MID) < (o.y < 33 ? 18 : 18 + (o.y - 33) * 1.4); });
+  w.bubs = w.bubs.filter(b => { b.vy += (-44 - b.r * 15 - b.vy) * dt * 6; b.vx *= 1 - dt * 4; b.x += (b.vx + Math.sin(w.t * 9 + b.r * 40) * 9) * dt; b.y = Math.min(b.y + b.vy * dt, 264); return b.y > topAt(w, b.x) + b.r; });
+}
+const f1 = n => n.toFixed(1), dot = (x, y, r) => `M${f1(x - r)} ${f1(y)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(r * 2)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-r * 2)} 0`;
+const waveLine = l => l.reduce((s, y, i) => i ? s + `Q${WAVE_X[i - 1]} ${f1(l[i - 1])} ${WAVE_X[i - 1] + 4} ${f1((l[i - 1] + y) / 2)}` : s, `M-4 290V${f1(l[0])}`) + `L204 ${f1(l[26])}V290Z`;
+/* a closed, smooth outline around a list of points */
+const roundLine = l => l.reduce((s, [x, y], i) => { const [p, q] = l[(i + 1) % l.length]; return s + `${s ? 'Q' : 'M'}${f1(x)} ${f1(y)}${s ? ` ${f1((x + p) / 2)} ${f1((y + q) / 2)}` : ''}`; }, '') + 'Z';
+/* The stream gets thinner as it speeds up, like any falling water. Its tip is round and its tail thins out. Answers with its outline and the light along its side. */
+function fallLine(w, f) {
+  const end = topAt(w, JUG_MID) + 6, a = Math.min(fallAt(w.t - f.on), end), shut = w.t > f.off, b = shut ? fallAt(w.t - f.off) : SPOUT, R = [], L = [], A = [], B = []; if (a - b < 2) return ['', ''];
+  for (let i = 0; i < 16; i++) {
+    const y = a - (a - b) * (i / 15) ** 1.5, thin = Math.sqrt(Math.sqrt(490000 + 1e4 * (y - SPOUT)) / 700), tail = shut ? Math.min(1, Math.sqrt(Math.max(0, y - b) / 60)) : 1, tip = a < end ? Math.min(1, Math.sqrt(Math.max(0, a - y) / 9)) : 1;
+    const r = f.r / thin * tail * tip + Math.sin(y / 9 - w.t * 50) * .4, x = JUG_MID + Math.sin(y / 23 - w.t * 22) * 1.1; R.unshift([x + r, y]); L.push([x - r, y]); if (i > 2 && i < 15) { A.unshift([x - r * .28, y]); B.push([x - r * .58, y]); }
+  }
+  return [roundLine([...R, ...L]), roundLine([...A, ...B])];
+}
+function tankDraw(w) {
+  const lines = w.falls.map(f => fallLine(w, f)), fall = lines.map(l => l[0]).join(''), d = waveLine(w.top), y = jugY(w.now, w.max), set = (el, v) => el.setAttribute('d', v), drops = out => w.drops.filter(o => o.out === out).map(o => dot(o.x, o.y, out ? o.r * Math.min(1, (.95 - o.age) * 4) : o.r)).join('');
+  /* the stream counts as water too, so the number turns dark where it runs over it. The far side of the surface is the same wave, turned around. */
+  set(w.wave[0], d + fall); set(w.wave[1], d); set(w.fall, fall); set(w.far, waveLine([...w.up].reverse().map(u => y + u * .8))); set(w.bub, w.bubs.map(b => dot(b.x, b.y, b.r)).join('') + lines.map(l => l[1]).join('')); set(w.fly, drops(false)); set(w.out, drops(true)); if (w.ofy !== w.ofn) { w.ofn = w.ofy; for (const t of w.small) t.setAttribute('y', f1(w.ofy)); } tankSay(w);
+}
+/* The number only ever moves toward the total, and gets there when the water does. Then it's read out loud, once. Passing "half a gallon" on the way says "over", because only the end is exact. */
+function tankSay(w) {
+  const k = w.to % 1 ? 10 : 1, end = !w.way && w.now === w.to, n = end ? w.to : !w.way ? w.n : w.to > w.n ? Math.max(w.n, Math.floor(w.now * k) / k) : Math.min(w.n, Math.ceil(w.now * k) / k); if (end ? w.done : n === w.n) return; w.done = end; w.n = n;
+  const show = x => end || k === 1 ? ozOf(x) : x.toFixed(1), [a, b] = show(n).split('.'), put = (el, t) => { if (el.textContent !== t) el.textContent = t; }, say = toGo(n, w.goal, show);
+  for (const t of w.nums) { put(t.firstChild, a); put(t.lastChild, b ? '.' + b : ''); } put(w.gal, galText(end ? n : n + .01));
+  if (say !== w.saying) { w.saying = say; w.say.innerHTML = say; const t = $('.tick', w.say); if (t && w.lands && t.animate) t.animate([{ transform: 'scale(.2)' }, { transform: 'scale(1.18)', offset: .6 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }
+  if (end && n !== w.told) { w.live.textContent = `${n > w.told ? 'Added' : 'Took off'} ${ozOf(Math.abs(n - w.told))} oz. ${ozOf(n)} of ${ozOf(w.goal)} oz.`; w.told = n; }
+}
+/* the right picture at once, with nothing moving */
+function tankRest(w) { cancelAnimationFrame(w.raf); Object.assign(w, { raf: 0, now: w.to, ofy: ofY(w.to, w.max), way: null, hit: 0, falls: [], drops: [], bubs: [], a: flat(), v: flat() }); tankSway(w, 0); tankDraw(w); }
+
+/* ----- the card on the Water & steps tab ----- */
+/* The last press since he opened the app, for the undo button. If the total was changed some other way after it, there's nothing to take back. */
+const lastDrink = d => { const l = S.drank || [], x = l[l.length - 1]; return x && x.d === d && x.sum === waterOn(d) ? x : null; };
+const undoText = x => `${ICON.undo}<span>Undo${x ? ` <span>${ozOf(x.n)} oz</span>` : ''}</span>`;
+const cupNext = (c, up) => up > 0 ? CUP_SIZES.find(s => s[0] > c) : [...CUP_SIZES].reverse().find(s => s[0] < c);
+/* Undo sits beside the foot of the jug, or over the word "Goal" when a low goal needs that spot. Both are outside the jug's button, so a near miss never pours. */
+const waterCard = () => {
+  const d = dayKey(), n = waterOn(d) || 0, g = waterGoalFor(d), c = myCup(), last = lastDrink(d), gy = jugY(g, jugMax(g)), at = y => `bottom:${((274 - y) / 2.8).toFixed(2)}%`, step = (up, icon, say) => `<button type="button" class="rnd" data-a="cupStep" data-n="${up}" aria-label="${say}"${cupNext(c, up) ? '' : ' disabled'}>${ICON[icon]}</button>`;
+  return `<section class="hero water" id="waterCard" data-day="${d}"><div class="cardh"><h2>Water</h2><button class="lnk" data-a="toWater">Goal and history${ICON.next}</button></div>
+  <div class="jugw"><button type="button" class="jug" id="jug" data-a="pour" data-oz="${n}" tabindex="-1" aria-hidden="true">${jugSVG(n, g)}</button><svg class="goalt" viewBox="0 0 66 20" style="${at(gy + 10)}" aria-hidden="true"><path class="gl" d="M0 10h14"/><text class="gt" x="18" y="15">Goal</text></svg>
+  <button type="button" class="undo" id="waUndo" data-a="waUndo" style="${at(gy > 178 ? gy - 16 : 271)}"${last ? '' : ' hidden'}>${undoText(last)}</button></div><p class="wsay" id="waSay">${toGo(n, g)}</p><p class="wgal quiet" id="waGal">${galText(n)}</p>
+  <div class="cupset">${step(-1, 'less', 'Smaller')}<label class="cupn"><span class="cupv"><input id="wa_cup" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="7" value="${ozOf(c)}" style="--n:${ozOf(c).length}" data-i="cup" data-c="cup" aria-label="Ounces each press adds" aria-describedby="waErr"><span>fl oz</span></span><span class="cupis" id="waCupIs">${cupIs(c)}</span><span class="cupis err" id="waErr" role="alert"></span></label>${step(1, 'add', 'Bigger')}</div>
+  <button class="btn" id="waPour" data-a="pour">${ICON.water}<span>Add ${ozOf(c)} oz</span></button><p class="sr" id="waLive" role="status">${ozOf(n)} of ${ozOf(g)} oz.</p></section>`;
+};
+/* everything around the box that follows the amount: the button's words, the size's name, and the step buttons at the ends of the list */
+function cupSay(n, bad = '') {
+  const box = $('#wa_cup'); if (!box) return; box.style.setProperty('--n', Math.max(2, box.value.length)); box.setAttribute('aria-invalid', !!bad);
+  $('#waPour span').textContent = n ? `Add ${ozOf(n)} oz` : 'Add water'; $('#waCupIs').textContent = n ? cupIs(n) : ''; $('#waErr').textContent = bad; for (const b of $$('[data-a=cupStep]')) b.disabled = !cupNext(n || myCup(), +b.dataset.n);
+}
+const cupPut = n => { const box = $('#wa_cup'); if (box) { box.value = ozOf(n); cupSay(n); } };
+
+/* ----- goal and history ----- */
+const waterPct = d => clamp((waterOn(d) || 0) / waterGoalFor(d) * 100, 0, 100).toFixed(1);
+const waterDay = () => { const t = dayKey(); return okDay(S.p.d) && S.p.d <= t ? S.p.d : t; };
+function waterTop(d) {
+  const t = dayKey(), all = waterWeek(weekStart(d)).all, hi = Math.max(...all.map(x => Math.max(waterOn(x) || 0, waterGoalFor(x)))) * 1.02;
+  return `<div class="calh"><button class="rnd" data-a="waterMove" data-n="-1" aria-label="Day before">${ICON.back}</button><h2>${esc(d === t ? 'Today' : dayName(d))}</h2><button class="rnd" data-a="waterMove" data-n="1" aria-label="Next day"${d >= t ? ' disabled' : ''}>${ICON.next}</button></div>
+  <div class="cal"><span><strong>${ozOf(waterOn(d) || 0)}</strong> <span class="u">oz</span></span><span class="sub">of ${ozOf(waterGoalFor(d))}</span></div><div class="fill" style="--x:#fff"><i style="width:${waterPct(d)}%"></i></div><p>${waterSay(d)}</p>
+  <div class="sbars">${all.map(x => { const n = waterOn(x); return `<button data-a="waterDay" data-d="${x}"${x > t ? ' disabled' : ''}${x === d ? ' aria-current="date"' : ''} aria-label="${esc(showDay(x, { weekday: 'long', month: 'long', day: 'numeric' }))}, ${n === null ? 'blank' : `${ozOf(n)} ounces${n >= waterGoalFor(x) ? ', goal hit' : ''}`}"><span class="v">${n === null ? '' : fmt(n, '')}</span><span class="b"><i style="height:${n ? Math.max(3, n / hi * 100).toFixed(1) : 0}%"></i></span><span class="d">${esc(showDay(x, { weekday: 'narrow' }))}</span></button>`; }).join('')}</div>`;
+}
+const waterGoalHTML = () => {
+  const g = waterGoalFor(dayKey()), picks = waterPicks(), at = picks.find(x => x[0] === g), open = S.p.pick || !S.waterGoals.length;
+  return `<h2>Your daily goal</h2>${open ? '' : `<p><b>${ozOf(g)} oz.</b> ${at ? at[1] : `That's ${cupsText(g)}.`}</p>`}${!open ? '' : `<div class="picks" role="radiogroup" aria-label="Daily goal">${picks.map(([n, t]) => `<button type="button" role="radio" aria-checked="${n === g}" data-a="waterGoal" data-n="${n}"><i></i><span><b>${n} oz</b><span class="quiet">${t}</span></span></button>`).join('')}</div>
+  <form class="strow own" data-s="waterOwn"><label for="wa_own"><b>My own goal</b><span class="quiet">Ounces a day, all drinks</span></label><input id="wa_own" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="80" value="${at ? '' : ozOf(g)}" data-c="waterOwn"></form><p class="err" id="wgErr" role="alert"></p>`}
+  <p class="foot doc">If a doctor told you to limit fluids, follow that instead.</p>${open ? '' : '<button class="btn alt" data-a="waterPick">Change my goal</button>'}<button class="more" data-a="waterWhy" aria-expanded="${!!S.p.why}">See the studies${ICON.down}</button>${S.p.why ? `<ul class="why">${WATER_WHY.map(([t, n, u]) => `<li>${esc(t)} ${linkTo(u, n)}</li>`).join('')}</ul>` : ''}`;
+};
+function waterPast() {
+  const all = waterWeeks(), t = dayKey(); if (!all.length) return ''; const ws = all.slice(chartWide() < 300 ? -6 : -8), now = all[all.length - 1], was = all[all.length - 2], days = Object.keys(S.water).filter(d => d < t).sort().slice(-30), hit = days.filter(d => S.water[d] >= waterGoalFor(d)).length;
+  const say = now.days ? `This week you're averaging <b>${fmt(now.avg, '')} oz</b> a day, over ${count(now.days, 'full day')}.${was && was.days ? ` That's ${moreLess(pctOf(now.avg, was.avg))} last week.` : ''}` : was && was.days ? `Last week you averaged <b>${fmt(was.avg, '')} oz</b> a day.` : 'Your averages start after your first full day.';
+  return `<div class="panel stack"><h2>Week by week</h2>${ws.filter(w => w.days).length > 1 ? barsHTML(ws, 'avg', '--brand', waterGoalFor(t), 'Ounces a day') : ''}<p>${say}</p>${days.length ? `<p>Goal hit on ${hit} of ${days.length > 1 ? `the last ${days.length} days` : 'the 1 day'} you logged.</p>` : ''}${ws.filter(w => w.days).length > 1 ? '<p class="foot">Each bar is a week\'s average day, by the day the week starts. The dashed line is your goal. Today is left out until it\'s over.</p>' : ''}</div>`;
+}
+const totalName = d => d === dayKey() ? 'Total today' : 'Total that day';
+V.water = () => {
+  const d = waterDay();
+  return top_('Water') + `<section class="hero stack wtop" id="waterTop">${waterTop(d)}</section>
+  <div class="panel"><div class="strow first"><label for="wa_t"><b id="waTot">${totalName(d)}</b><span class="quiet">Type over it if it's wrong</span></label><input id="wa_t" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" value="${waterOn(d) === null ? '' : ozOf(waterOn(d))}" data-c="waterTotal"></div><p class="err" id="waErr" role="alert"></p>
+  <p class="foot">Any drink counts: water, coffee, tea, milk or soda. If it has calories, log it as food too. This number doesn't change your calories.</p></div>
+  <div class="panel wgoals" id="waterGoals">${waterGoalHTML()}</div><div id="waterPast">${waterPast()}</div>`;
+};
+/* Only what changed moves, so the page doesn't jump and a pour isn't cut short */
+function waterMoved(wait) {
+  savedNow(); if (typeof barWater === 'function') barWater();
+  if (S.view === 'track') {
+    const c = $('#waterCard'), t = dayKey(); if (!c) return; if (c.dataset.day !== t) return redraw();
+    const n = waterOn(t) || 0, last = lastDrink(t), u = $('#waUndo'); $('#jug').dataset.oz = n; if (!last && document.activeElement === u) $('#waPour').focus({ preventScroll: true }); u.hidden = !last; u.innerHTML = undoText(last); return tankTo(c.tank, n, wait);
+  }
+  if (S.view !== 'water') { if (['goals', 'progress'].includes(S.view)) redraw(); return; }
+  const d = waterDay(), box = $('#wa_t'); $('#waterTop').innerHTML = waterTop(d); $('#waterPast').innerHTML = waterPast(); if (box && document.activeElement !== box) box.value = waterOn(d) === null ? '' : ozOf(waterOn(d));
+}
+const waterNav = () => navRow('toWater', 'water', 'Water', anyWater() ? `${ozOf(waterOn(dayKey()) || 0)} of ${ozOf(waterGoalFor(dayKey()))} oz today` : 'Your goal and your history');
+const waterProgress = () => anyWater() ? `<button class="btn gapb" data-a="tab" data-v="track">${ICON.water}Add a drink</button>${waterPast()}` : '<div class="panel center"><p><b>No water yet.</b></p><p class="quiet">Add a drink and your weeks show up here.</p><button class="btn" data-a="tab" data-v="track" style="margin-top:14px">Add a drink</button></div>';
+
+/* ----- what taps and typing do ----- */
+async function pour() {
+  const box = $('#wa_cup'), n = readCup(box.value); if (!n) return cupSay(0, CUP_BAD);
+  /* An iPhone leaves the keyboard up after a tap, and it would cover the jug. The pour waits until it's out of the way. */
+  const keys = document.activeElement === box && matchMedia('(pointer:coarse)').matches; box.blur(); const d = dayKey(), x = { d, n }, l = S.drank = S.drank || []; if ($('#waterCard').dataset.day !== d) redraw();
+  l.push(x); const ok = await saveDays('water', all => { const sum = tenth((all[d] || 0) + n); if (sum > WATER_MAX) return {}; x.sum = sum; return { [d]: sum }; });
+  if (ok && x.sum) { askToKeep(); return waterMoved(keys ? .3 : 0); }
+  /* nothing was added, so undo goes back to the press before */
+  l.splice(l.indexOf(x), 1); waterMoved(); if (ok) toast(`That's over ${WATER_MAX} oz for one day. Check the total.`); else notSaved('Your water isn\'t saved.');
+}
+const waterTo = d => { S.p.d = d; $('#waterTop').innerHTML = waterTop(d); $('#waTot').textContent = totalName(d); $('#wa_t').value = waterOn(d) === null ? '' : ozOf(waterOn(d)); $('#waErr').textContent = ''; };
+const CUP_BAD = `Type 1 to ${GALLON} oz.`; let cupTimer = 0;
+const keepCup = async n => { clearTimeout(cupTimer); const was = S.cup; if (n === was) return; S.cup = n; if (await kv.set('cup', n) || DB.memory) return; S.cup = was; cupPut(myCup()); notSaved('The amount didn\'t change.'); };
+Object.assign(A, {
+  pour,
+  cupStep(b) { const x = cupNext(readCup($('#wa_cup').value) || myCup(), +b.dataset.n); if (x) { cupPut(x[0]); keepCup(x[0]); if (b.disabled) refocus('[data-a=cupStep]:not([disabled])'); } },
+  async waUndo() {
+    const l = S.drank || [], x = l.pop(); if (!x) return;
+    if (await saveDays('water', all => all[x.d] === x.sum ? { [x.d]: tenth(x.sum - x.n) || null } : {})) return waterMoved(); l.push(x); notSaved('Your water didn\'t change.');
+  },
+  toWater(b) { go('water', { d: okDay(b.dataset.d) ? b.dataset.d : dayKey() }); },
+  waterMove(b) { const d = addDays(waterDay(), +b.dataset.n); if (d > dayKey()) return; waterTo(d); refocus(`[data-a=waterMove][data-n="${b.dataset.n}"]:not([disabled])`, '[data-a=waterMove]:not([disabled])'); },
+  waterDay(b) { waterTo(b.dataset.d); const f = $(`.sbars [data-d="${b.dataset.d}"]`); if (f) f.focus({ preventScroll: true }); },
+  waterWhy() { S.p.why = !S.p.why; $('#waterGoals').innerHTML = waterGoalHTML(); refocus('[data-a=waterWhy]'); },
+  waterPick() { S.p.pick = true; $('#waterGoals').innerHTML = waterGoalHTML(); refocus('#waterGoals [aria-checked=true]', '#waterGoals [role=radio]'); },
+  async waterGoal(b) { const n = +b.dataset.n; if (n !== waterGoalFor(dayKey()) || !S.waterGoals.length) { if (!await setWaterGoal(n)) return notSaved('Your goal didn\'t change.'); toast(`Goal set to ${ozOf(n)} oz a day.`); } S.p.pick = false; redraw(); }
+});
+/* typing changes the button's words right away, and is remembered */
+I.cup = b => { const n = readCup(b.value); cupSay(n); clearTimeout(cupTimer); if (n) cupTimer = setTimeout(() => keepCup(n), 400); };
+Object.assign(C, {
+  /* an empty box gets the old amount back */
+  cup(b) { const n = readCup(b.value); if (n) { cupPut(n); keepCup(n); } else if (b.value.trim()) cupSay(0, CUP_BAD); else cupPut(myCup()); },
+  async waterTotal(b) {
+    const d = waterDay(), n = readOz(b.value), e = $('#waErr'); if (n === undefined) { e.textContent = `Type ounces, from 0 to ${WATER_MAX}.`; return; }
+    e.textContent = ''; b.value = n === null ? '' : ozOf(n); if (waterOn(d) === n) return; if (!await saveDays('water', () => ({ [d]: n }))) return notSaved('Your water isn\'t saved.'); askToKeep(); waterMoved();
+  },
+  waterOwn() { F.waterOwn(); }
+});
+Object.assign(F, {
+  async waterOwn() { const v = $('#wa_own').value.trim(), n = readOz(v), e = $('#wgErr'); if (!v) return; if (!n || n < 20 || n > 250) { e.textContent = 'Type a daily goal from 20 to 250 oz.'; return; } await A.waterGoal({ dataset: { n } }); }
+});
+/* With a mouse, a press would leave the box first and the box would tidy itself up before the press counts. On an iPhone it doesn't, so this makes both work the same. */
+document.addEventListener('mousedown', e => { if (e.target.closest('#jug,#waPour,[data-a=cupStep]')) e.preventDefault(); });
+/* a backup's water, checked one by one */
+const cleanWaterGoals = l => (Array.isArray(l) ? l : []).filter(x => x && okDay(x.from) && typeof x.g === 'number' && x.g >= 20 && x.g <= 250).map(x => ({ from: x.from, g: tenth(x.g) })).sort((a, b) => a.from < b.from ? -1 : 1);
+const cleanCup = n => typeof n === 'number' && n >= 1 && n <= GALLON ? tenth(n) : null;
+
+/* ================= 13j. New in 2.6: the Water & steps tab ================= */
+V.track = () => top_('Water & steps', { root: 1 }) + (needInstall() ? installBox() : '') + waterCard() + stepsCard();
+After.track = () => waterReady();
+/* The drop in the bottom bar fills from the bottom as he drinks, and it's full at the goal. It goes by how much of the drop is filled, not how high:
+   the tip holds so little that 90% by height would look done. This is the height for each tenth of its area. */
+const DROP_UP = [0, .134, .218, .292, .364, .434, .506, .583, .669, .776, 1];
+function barWater() {
+  const d = dayKey(), el = $('#bar .tabdrop i'), p = clamp((waterOn(d) || 0) / waterGoalFor(d), 0, 1) * 10, i = Math.min(9, Math.floor(p)); if (!el) return;
+  /* the drop starts 10.8% up its square icon and is 80% tall, so an empty one shows no color at all */
+  el.style.height = `${(10.8 + 80 * (DROP_UP[i] + (DROP_UP[i + 1] - DROP_UP[i]) * (p - i))).toFixed(1)}%`;
+}
 
 /* ================= 13. Start ================= */
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const link = b.tagName === 'A'; if (Date.now() - S.moved < 350) { if (link) e.preventDefault(); return; } const f = A[b.dataset.a]; if (f) { if (!link) e.preventDefault(); if (f(b) === false) e.preventDefault(); } });
